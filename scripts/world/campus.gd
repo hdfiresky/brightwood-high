@@ -61,6 +61,26 @@ func setup(school_ref: School) -> void:
 	_load_tiles()
 	_bake_all_ground()
 	rebuild()
+	if not school.income_pulse.is_connected(_on_income_pulse):
+		school.income_pulse.connect(_on_income_pulse)
+
+
+func _on_income_pulse(amount: float) -> void:
+	if school == null:
+		return
+	var rooms := school.facility_of_type("classroom")
+	if rooms.is_empty():
+		return
+	var f: Dictionary = rooms[0]
+	var base := IsoUtil.footprint_vertex(f.gx, f.gy, f.w, f.h)
+	var label := UIKit.label("+%s" % UIKit.money(amount), 7, Color(0.99, 0.87, 0.42))
+	label.z_index = 70
+	label.position = base + Vector2(-14, -96)
+	_ysort.add_child(label)
+	var tw := create_tween()
+	tw.tween_property(label, "position:y", label.position.y - 20.0, 0.9)
+	tw.parallel().tween_property(label, "modulate:a", 0.0, 0.9).set_delay(0.25)
+	tw.tween_callback(label.queue_free)
 
 
 # ------------------------------------------------------------------- ground

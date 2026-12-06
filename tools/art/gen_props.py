@@ -101,20 +101,27 @@ def flower_bed():
 
 def bench():
     img = new(32, 32)
-    shadow(img, 16, 26, 10, 4)
-    # iso seat
-    poly(img, [(4, 18), (16, 24), (28, 18), (16, 12)], hexc("#3E2C22"))
-    poly(img, [(5, 18), (16, 23), (27, 18), (16, 13)], hexc("#B9824C"))
-    poly(img, [(5, 20), (16, 25), (16, 27), (5, 22)], hexc("#8A5A32"))
-    poly(img, [(27, 20), (16, 25), (16, 27), (27, 22)], hexc("#6E4626"))
-    # backrest
-    poly(img, [(6, 10), (6, 17), (26, 17), (26, 10)], hexc("#00000000"))
-    for i in range(3):
-        y = 11 + i * 2
-        line(img, 8, y + 1, 24, y + 9, hexc("#C99258"))
-        line(img, 8, y + 2, 24, y + 10, hexc("#8A5A32"))
-    for x, y in ((8, 12), (24, 20)):
-        vline(img, x, y - 6, y + 1, hexc("#6A6E78"))
+    shadow(img, 16, 27, 11, 4)
+    wood_l = hexc("#D2A46A")
+    wood = hexc("#B07C46")
+    wood_d = hexc("#8A5A32")
+    wood_x = hexc("#6B4226")
+    post = hexc("#5A5E68")
+    post_l = hexc("#828692")
+    # back posts
+    rect(img, 5, 9, 2, 15, wood_d)
+    rect(img, 25, 9, 2, 15, wood_d)
+    # slatted backrest
+    for y in (10, 13, 16):
+        rect(img, 7, y, 18, 2, wood)
+        rect(img, 7, y, 18, 1, wood_l)
+    # seat
+    rect(img, 5, 20, 22, 2, wood_l)
+    rect(img, 5, 22, 22, 2, wood_d)
+    # legs
+    rect(img, 8, 24, 2, 4, post)
+    rect(img, 22, 24, 2, 4, post)
+    rect(img, 8, 24, 1, 4, post_l)
     return outline(img, INK)
 
 

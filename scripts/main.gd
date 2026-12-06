@@ -35,7 +35,11 @@ func _ready() -> void:
 
 
 func _on_facilities_changed() -> void:
-	if campus and GameState.school:
+	if campus == null or GameState.school == null:
+		return
+	if campus.school != GameState.school:
+		campus.setup(GameState.school)
+	else:
 		campus.rebuild()
 
 

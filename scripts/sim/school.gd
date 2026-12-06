@@ -3,6 +3,8 @@ extends RefCounted
 ## Deterministic school simulation. No nodes, no rendering, so it can run
 ## headless in tests and at high speed for offline earnings.
 
+signal income_pulse(amount: float)
+
 const DAY_START := 7 * 60
 const DAY_END := 22 * 60
 const DAY_MINUTES := DAY_END - DAY_START
@@ -16,6 +18,7 @@ var facilities: Array = []
 var students: Array = []
 var teachers: Array = []
 var props: Array = []
+var tuition_pool: float = 0.0
 
 var money: float = 700.0
 var day: int = 1
@@ -860,6 +863,10 @@ func _tick_economy(sim_dt: float, _dt_real: float) -> void:
 		var gain := float(in_class) * 6.0 * hours * (1.0 + avg / 150.0) * teacher_bonus * TUITION_RATE
 		money += gain
 		total_earned += gain
+		tuition_pool += gain
+		if tuition_pool >= 5.0:
+			income_pulse.emit(tuition_pool)
+			tuition_pool = 0.0
 	for f in facilities:
 		var def: Dictionary = GameContent.FACILITIES[f.type]
 		var passive: float = float(def.income) * float(f.level) * PASSIVE_RATE * sim_dt

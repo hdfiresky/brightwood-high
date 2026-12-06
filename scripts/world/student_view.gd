@@ -110,6 +110,8 @@ func sync_student(s: Dictionary) -> void:
 			_last_bubble = bubble_name
 			var path: String = ICON_PATHS.get(bubble_name, ICON_PATHS["sparkle"])
 			_bubble_icon.texture = load(path)
+			# pale icons (sparkle) would vanish on the cream bubble; tint them gold
+			_bubble_icon.modulate = Color(0.88, 0.62, 0.16) if bubble_name == "sparkle" else Color.WHITE
 		var t := Time.get_ticks_msec() / 260.0
 		_bubble.position.y = (-40 if not is_teacher else -46) + sin(t) * 1.5
 	else:
