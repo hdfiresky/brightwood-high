@@ -68,6 +68,7 @@ func setup(school_ref: School) -> void:
 func _on_income_pulse(amount: float) -> void:
 	if school == null:
 		return
+	GameState.play_sfx("coin")
 	var rooms := school.facility_of_type("classroom")
 	if rooms.is_empty():
 		return

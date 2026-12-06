@@ -24,14 +24,37 @@ var last_saved_unix: int = 0
 var _autosave_timer := 0.0
 var _ui_timer := 0.0
 var _seen_event_key := ""
+var _sfx_player: AudioStreamPlayer
+var _sfx_cache: Dictionary = {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_sfx_player = AudioStreamPlayer.new()
+	_sfx_player.bus = "Master"
+	_sfx_player.volume_db = -6.0
+	add_child(_sfx_player)
 	load_settings()
 	if not load_game():
 		new_game()
 	state_ready.emit()
+
+
+## Play a short generated effect by name (click, select, coin, build, upgrade,
+## error). No-op when sound is off or the effect is missing.
+func play_sfx(name: String) -> void:
+	if not sound_on or _sfx_player == null:
+		return
+	if not _sfx_cache.has(name):
+		var path := "res://assets/sfx/%s.wav" % name
+		if not ResourceLoader.exists(path):
+			return
+		_sfx_cache[name] = load(path)
+	var stream: AudioStream = _sfx_cache[name]
+	if stream == null:
+		return
+	_sfx_player.stream = stream
+	_sfx_player.play()
 
 
 func new_game() -> void:

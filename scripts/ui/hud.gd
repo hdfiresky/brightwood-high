@@ -264,6 +264,7 @@ func _build_drawer() -> void:
 
 
 func _open_drawer() -> void:
+	GameState.play_sfx("click")
 	_rebuild_cards()
 	_drawer.visible = true
 	_goal_panel.visible = false
@@ -329,8 +330,10 @@ func _on_locked_card(type: String) -> void:
 func _on_card(type: String) -> void:
 	var def: Dictionary = GameContent.FACILITIES[type]
 	if GameState.school.money < float(def.cost):
+		GameState.play_sfx("error")
 		toast("Not enough funds for the %s." % str(def.name))
 		return
+	GameState.play_sfx("select")
 	_drawer.visible = false
 	campus.begin_build(type)
 
@@ -389,10 +392,14 @@ func _on_place() -> void:
 		return
 	var result := campus.confirm_build()
 	if not result.get("ok", false):
+		GameState.play_sfx("error")
 		toast(str(result.get("error", "Could not build there.")))
+	else:
+		GameState.play_sfx("build")
 
 
 func _on_cancel_build() -> void:
+	GameState.play_sfx("click")
 	campus.cancel_build()
 
 
@@ -674,8 +681,10 @@ func _on_upgrade() -> void:
 	var f := GameState.school.facility_by_id(_selected_fid)
 	var result := GameState.try_upgrade(_selected_fid)
 	if not result.get("ok", false):
+		GameState.play_sfx("error")
 		toast(str(result.get("error", "Could not upgrade.")))
 	else:
+		GameState.play_sfx("upgrade")
 		_refresh_facility()
 	if not f.is_empty():
 		campus.refresh_after_change()
@@ -686,6 +695,7 @@ func _on_remove() -> void:
 		return
 	var result := GameState.try_sell(_selected_fid)
 	if result.get("ok", false):
+		GameState.play_sfx("click")
 		toast("Removed. Refund %s." % UIKit.money(float(result.get("refund", 0))))
 		_close_facility()
 	if campus:
