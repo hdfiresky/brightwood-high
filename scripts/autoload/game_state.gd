@@ -1,0 +1,245 @@
+extends Node
+## Global game state: owns the simulation, drives time, saves and loads.
+
+signal facilities_changed
+signal state_ready
+signal event_started(event: Dictionary)
+signal toast_requested(text: String)
+signal offline_earned(info: Dictionary)
+signal student_joined(student: Dictionary)
+signal settings_changed
+
+const SAVE_PATH := "user://brightwood_save.json"
+const SETTINGS_PATH := "user://brightwood_settings.json"
+const AUTOSAVE_INTERVAL := 20.0
+
+var school: School
+var speed: int = 1
+var paused := false
+var sound_on := true
+var has_save := false
+var offline_info: Dictionary = {}
+var last_saved_unix: int = 0
+
+var _autosave_timer := 0.0
+var _ui_timer := 0.0
+var _seen_event_key := ""
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	load_settings()
+	if not load_game():
+		new_game()
+	state_ready.emit()
+
+
+func new_game() -> void:
+	school = School.new()
+	has_save = false
+	offline_info = {}
+	_seen_event_key = ""
+	last_saved_unix = int(Time.get_unix_time_from_system())
+	speed = 1
+	paused = false
+	save_now()
+	facilities_changed.emit()
+
+
+func _process(delta: float) -> void:
+	if school == null:
+		return
+	if not paused and speed > 0:
+		school.tick(delta, float(speed))
+	_autosave_timer += delta
+	if _autosave_timer >= AUTOSAVE_INTERVAL:
+		_autosave_timer = 0.0
+		save_now()
+	_ui_timer += delta
+	if _ui_timer > 0.4:
+		_ui_timer = 0.0
+		_check_progress()
+
+
+func _check_progress() -> void:
+	if school.tutorial_step == 0 and not school.facility_of_type("garden").is_empty():
+		school.advance_tutorial(0)
+		toast_requested.emit("Garden built! Students will relax there.")
+	elif school.tutorial_step == 1 and _has_upgraded():
+		school.advance_tutorial(1)
+		toast_requested.emit("Goal complete! Upgrades make everything better.")
+	elif school.tutorial_step == 2 and school.rep >= 18:
+		school.advance_tutorial(2)
+		toast_requested.emit("Reputation 18! New facilities unlocked.")
+	elif school.tutorial_step == 3 and school.last_event.get("type", "") == "festival":
+		school.advance_tutorial(3)
+		toast_requested.emit("The festival was a hit!")
+	if not school.last_event.is_empty():
+		var ev := school.last_event
+		var key := "%s_%s" % [ev.get("day", 0), ev.get("type", "")]
+		if key != _seen_event_key:
+			_seen_event_key = key
+			event_started.emit(ev)
+
+
+func _has_upgraded() -> bool:
+	for f in school.facilities:
+		if int(f.level) >= 2:
+			return true
+	return false
+
+
+func set_speed(value: int) -> void:
+	if value == 0:
+		paused = true
+	else:
+		paused = false
+		speed = clampi(value, 1, 3)
+
+
+func cycle_speed() -> void:
+	if paused:
+		set_speed(1)
+	elif speed == 1:
+		set_speed(2)
+	elif speed == 2:
+		set_speed(3)
+	else:
+		set_speed(0)
+
+
+func try_build(type: String, gx: int, gy: int) -> Dictionary:
+	var result := school.build(type, gx, gy)
+	if result.ok:
+		facilities_changed.emit()
+		save_now()
+	return result
+
+
+func try_upgrade(fid: int) -> Dictionary:
+	var result := school.upgrade(fid)
+	if result.ok:
+		facilities_changed.emit()
+		toast_requested.emit("%s is now level %d." % [
+			GameContent.facility_name(school.facility_by_id(fid).get("type", "")),
+			school.facility_by_id(fid).get("level", 1)])
+		save_now()
+	return result
+
+
+func try_sell(fid: int) -> Dictionary:
+	var result := school.sell(fid)
+	if result.ok:
+		facilities_changed.emit()
+		toast_requested.emit("Facility removed.")
+		save_now()
+	return result
+
+
+func objective() -> Dictionary:
+	return school.current_objective()
+
+
+# ------------------------------------------------------------------- persist
+func save_now() -> void:
+	if school == null:
+		return
+	last_saved_unix = int(Time.get_unix_time_from_system())
+	var data := school.to_dict()
+	data["saved_unix"] = last_saved_unix
+	data["sound_on"] = sound_on
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		push_warning("Could not open save file")
+		return
+	f.store_string(JSON.stringify(data))
+	f.close()
+	has_save = true
+
+
+func load_game() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return false
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if f == null:
+		return false
+	var text := f.get_as_text()
+	f.close()
+	var parsed = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return false
+	var data: Dictionary = parsed
+	if not data.has("version"):
+		return false
+	var s := School.new()
+	if not s.load_dict(data):
+		return false
+	school = s
+	has_save = true
+	sound_on = bool(data.get("sound_on", true))
+	last_saved_unix = int(data.get("saved_unix", 0))
+	if not s.last_event.is_empty():
+		_seen_event_key = "%s_%s" % [s.last_event.get("day", 0), s.last_event.get("type", "")]
+	# offline earnings, based on elapsed real time
+	if last_saved_unix > 0:
+		var elapsed := float(int(Time.get_unix_time_from_system()) - last_saved_unix)
+		if elapsed > 300.0:
+			var info := school.offline_earnings(elapsed)
+			if int(info.money) > 0:
+				school.money += float(info.money)
+				school.total_earned += float(info.money)
+				offline_info = info
+	return true
+
+
+func reset_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	offline_info = {}
+	new_game()
+
+
+func award_offline(seconds: float) -> void:
+	if school == null:
+		return
+	var info := school.offline_earnings(seconds)
+	if int(info.money) <= 0:
+		return
+	school.money += float(info.money)
+	school.total_earned += float(info.money)
+	offline_info = info
+	save_now()
+	offline_earned.emit(info)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED \
+			or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if school != null:
+			save_now()
+
+
+func load_settings() -> void:
+	if not FileAccess.file_exists(SETTINGS_PATH):
+		return
+	var f := FileAccess.open(SETTINGS_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) == TYPE_DICTIONARY:
+		sound_on = bool(parsed.get("sound_on", true))
+
+
+func save_settings() -> void:
+	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify({"sound_on": sound_on}))
+	f.close()
+
+
+func toggle_sound() -> void:
+	sound_on = not sound_on
+	save_settings()
+	settings_changed.emit()

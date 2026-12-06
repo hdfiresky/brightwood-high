@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://duy12n3r3luk1"
+path="res://.godot/imported/font2x.fnt-c7020cacb400ec0fd5f3d922d7be61f9.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/font2x.fnt"
+dest_files=["res://.godot/imported/font2x.fnt-c7020cacb400ec0fd5f3d922d7be61f9.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

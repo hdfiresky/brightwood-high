@@ -1,0 +1,10 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Export output and local logs
+build/
+godot_test.log
+
+# Generated art previews / contact sheets
+tools/art/preview/
