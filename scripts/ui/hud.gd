@@ -10,6 +10,7 @@ var campus: Campus
 var _money: Label
 var _students: Label
 var _rep: Label
+var _insight: Label
 var _day: Label
 var _clock: Label
 var _pause_btn: Button
@@ -54,6 +55,14 @@ var _resume_speed := 1
 var _refresh_timer := 0.0
 var _build_active := false
 
+var _roster: RosterPanel
+var _staff: StaffPanel
+var _research: ResearchPanel
+var _goals: GoalsPanel
+var _choice_ui: ChoicePanel
+var _sheet_speed := 1
+var _modal_speed := 0
+
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -67,7 +76,9 @@ func _ready() -> void:
 	_build_buildbar()
 	_build_event_banner()
 	_build_toasts()
+	_build_menu()
 	_build_modal()
+	_build_sheets()
 	_update_speed_buttons()
 
 
@@ -77,9 +88,18 @@ func setup(campus_ref: Campus) -> void:
 	campus.selection_cleared.connect(_on_selection_cleared)
 	campus.build_state_changed.connect(_on_build_state)
 	campus.build_preview_changed.connect(_on_build_preview)
+	campus.student_selected.connect(_on_student_tapped)
 	GameState.event_started.connect(_on_event)
 	GameState.toast_requested.connect(toast)
 	GameState.offline_earned.connect(_on_offline_earned)
+	GameState.choice_requested.connect(_on_choice)
+	GameState.term_ended.connect(_on_term)
+	GameState.research_changed.connect(_on_research_changed)
+	GameState.staff_changed.connect(_on_staff_changed)
+	_roster.setup(GameState.school)
+	_staff.setup(GameState.school)
+	_research.setup(GameState.school)
+	_goals.setup(GameState.school)
 	if not GameState.offline_info.is_empty():
 		_on_offline_earned(GameState.offline_info)
 	_refresh()
@@ -102,7 +122,7 @@ func _build_topbar() -> void:
 	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(coin)
 	_money = _bar_label(UIKit.money(0), UIKit.GOLD)
-	_money.custom_minimum_size = Vector2(62, 0)
+	_money.custom_minimum_size = Vector2(54, 0)
 	row.add_child(_money)
 
 	var people := UIKit.ui_icon("people", 16)
@@ -116,6 +136,13 @@ func _build_topbar() -> void:
 	row.add_child(star)
 	_rep = _bar_label("Rep 8", UIKit.SOFT)
 	row.add_child(_rep)
+
+	var bolt := UIKit.ui_icon("bolt", 16)
+	bolt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bolt)
+	_insight = _bar_label("0", UIKit.SOFT)
+	_insight.custom_minimum_size = Vector2(24, 0)
+	row.add_child(_insight)
 
 	row.add_child(UIKit.spacer())
 
@@ -165,8 +192,8 @@ func _build_goal() -> void:
 	_goal_panel = UIKit.panel_container("panel_cream")
 	_goal_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_goal_panel.offset_left = 8
-	_goal_panel.offset_right = 242
-	_goal_panel.offset_top = -66
+	_goal_panel.offset_right = 250
+	_goal_panel.offset_top = -78
 	_goal_panel.offset_bottom = -8
 	add_child(_goal_panel)
 	var v := UIKit.vbox(2)
@@ -175,11 +202,11 @@ func _build_goal() -> void:
 	var title := UIKit.label("NEXT GOAL", 7, Color(0.6, 0.42, 0.14))
 	v.add_child(title)
 	_goal_text = UIKit.label("Build a Garden", 7, UIKit.INK)
-	_goal_text.custom_minimum_size = Vector2(214, 0)
+	_goal_text.custom_minimum_size = Vector2(222, 0)
 	_goal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_goal_text)
 	_goal_hint = UIKit.label("Tap BUILD, then choose Garden.", 7, Color(0.45, 0.39, 0.32))
-	_goal_hint.custom_minimum_size = Vector2(214, 0)
+	_goal_hint.custom_minimum_size = Vector2(222, 0)
 	_goal_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_goal_hint)
 
@@ -443,6 +470,51 @@ func _on_event(ev: Dictionary) -> void:
 	tw.tween_property(_event_panel, "modulate:a", 1.0, 0.25)
 
 
+func _on_choice(choice: Dictionary) -> void:
+	if _choice_ui.visible:
+		return
+	_close_sheets()
+	_sheet_speed = maxi(GameState.speed, 1)
+	GameState.set_speed(0)
+	GameState.play_sfx("select")
+	_choice_ui.open_choice(choice)
+
+
+func _on_choice_resolved(result_text: String) -> void:
+	if result_text != "":
+		toast(result_text)
+	GameState.set_speed(maxi(_sheet_speed, 1))
+
+
+func _on_term(report: Dictionary) -> void:
+	var graduates := int(report.get("graduates", 0))
+	var text := "Term %d of Year %d is complete.  " % [
+		int(report.get("term", 1)), int(report.get("year", 1))]
+	text += "%d students earned %d credits.  " % [int(report.get("students", 0)),
+		int(report.get("credit", 0))]
+	if graduates > 0:
+		text += "%d graduated, bringing the alumni total to %d." % [graduates,
+			int(report.get("alumni", 0))]
+	else:
+		text += "No graduates this term - credits carry over."
+	if _choice_ui != null and _choice_ui.visible:
+		toast("Term %d complete." % int(report.get("term", 1)))
+		return
+	if int(report.get("term", 1)) != 4:
+		toast("Term %d complete. %d graduates." % [int(report.get("term", 1)),
+			graduates])
+		return
+	_close_sheets()
+	show_modal_paused("End of year", text,
+		[{"text": "Continue", "style": "btn_green", "callback": close_modal}])
+
+
+func show_modal_paused(title: String, body: String, buttons: Array) -> void:
+	_modal_speed = maxi(GameState.speed, 1)
+	GameState.set_speed(0)
+	show_modal(title, body, buttons)
+
+
 # ------------------------------------------------------------------ toasts
 func _build_toasts() -> void:
 	_toasts = UIKit.vbox(3)
@@ -473,6 +545,111 @@ func toast(text_value: String) -> void:
 	tw.tween_interval(2.4)
 	tw.tween_property(p, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(p.queue_free)
+
+
+# ------------------------------------------------------------------- menu
+func _build_menu() -> void:
+	var holder := UIKit.vbox(4)
+	holder.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	holder.offset_left = -84
+	holder.offset_right = -8
+	holder.offset_top = -222
+	holder.offset_bottom = -76
+	holder.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(holder)
+	_menu_button(holder, "cap", "STUDENTS", _on_students_pressed)
+	_menu_button(holder, "people", "STAFF", _open_staff)
+	_menu_button(holder, "flask", "RESEARCH", _open_research)
+	_menu_button(holder, "trophy", "GOALS", _open_goals)
+
+
+func _menu_button(parent: Control, icon_name: String, text_value: String,
+		callback: Callable) -> void:
+	var b := UIKit.button(text_value, "btn_gold", 7, UIKit.INK)
+	b.icon = load("res://assets/ui/icon_%s.png" % icon_name) as Texture2D
+	b.expand_icon = false
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(76, 28)
+	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(callback)
+	parent.add_child(b)
+
+
+func _build_sheets() -> void:
+	_roster = RosterPanel.new()
+	_roster.name = "RosterPanel"
+	add_child(_roster)
+	_staff = StaffPanel.new()
+	_staff.name = "StaffPanel"
+	add_child(_staff)
+	_research = ResearchPanel.new()
+	_research.name = "ResearchPanel"
+	add_child(_research)
+	_goals = GoalsPanel.new()
+	_goals.name = "GoalsPanel"
+	add_child(_goals)
+	for sheet in [_roster, _staff, _research, _goals]:
+		sheet.closed.connect(_on_sheet_closed)
+	_choice_ui = ChoicePanel.new()
+	_choice_ui.name = "ChoicePanel"
+	add_child(_choice_ui)
+	_choice_ui.resolved.connect(_on_choice_resolved)
+
+
+func _open_roster(focus: int = 0) -> void:
+	_open_sheet(_roster, focus)
+
+
+func _on_students_pressed() -> void:
+	_open_roster(0)
+
+
+func _on_student_tapped(sid: int) -> void:
+	_open_roster(sid)
+
+
+func _open_staff() -> void:
+	_open_sheet(_staff)
+
+
+func _open_research() -> void:
+	_open_sheet(_research)
+
+
+func _open_goals() -> void:
+	_open_sheet(_goals)
+
+
+func _open_sheet(sheet: SheetPanel, focus: int = 0) -> void:
+	if sheet == null or sheet.is_open():
+		return
+	GameState.play_sfx("select")
+	sheet.open_panel(focus)
+
+
+func _on_sheet_closed() -> void:
+	# Management sheets are live views; time keeps running while they are open.
+	pass
+
+
+func _any_sheet_open() -> bool:
+	if _roster == null:
+		return false
+	return _roster.is_open() or _staff.is_open() or _research.is_open() or _goals.is_open()
+
+
+func _any_overlay() -> bool:
+	return _any_sheet_open() or (_choice_ui != null and _choice_ui.visible) or _modal.visible
+
+
+func _on_research_changed() -> void:
+	_research.refresh_if_open()
+	_goals.refresh_if_open()
+
+
+func _on_staff_changed() -> void:
+	_staff.refresh_if_open()
+	_goals.refresh_if_open()
 
 
 # ------------------------------------------------------------------- modal
@@ -535,6 +712,10 @@ func show_modal(title: String, body: String, buttons: Array) -> void:
 
 func close_modal() -> void:
 	_modal.visible = false
+	if _modal_speed > 0:
+		var speed := _modal_speed
+		_modal_speed = 0
+		GameState.set_speed(speed)
 
 
 func is_modal_open() -> bool:
@@ -552,9 +733,13 @@ func _on_offline_earned(info: Dictionary) -> void:
 		span = "%d %s" % [mins, "minute" if mins == 1 else "minutes"]
 	_resume_speed = maxi(GameState.speed, 1)
 	GameState.set_speed(0)
+	var reward := UIKit.money(float(info.get("money", 0)))
+	var insight := int(info.get("insight", 0))
+	if insight > 0:
+		reward += " and %d insight" % insight
 	show_modal("Welcome back!",
 		"You were away for %s. Your students kept the campus running and earned %s." %
-			[span, UIKit.money(float(info.get("money", 0)))],
+			[span, reward],
 		[{"text": "Collect", "style": "btn_green", "callback": _close_offline}])
 	GameState.offline_info = {}
 
@@ -648,8 +833,24 @@ func _on_selection_cleared() -> void:
 
 
 func _close_facility() -> void:
-	if campus:
+	if campus != null and campus.selected_fid != 0:
 		campus.clear_selection()
+	else:
+		_on_selection_cleared()
+
+
+func reset_for_world() -> void:
+	_close_sheets()
+	_selected_fid = 0
+	_facility_panel.visible = false
+	_drawer.visible = false
+	_build_active = false
+	_build_bar.visible = false
+	_build_button.visible = true
+	_goal_panel.visible = true
+	_choice_ui.visible = false
+	_modal.visible = false
+	_refresh()
 
 
 func _refresh_facility() -> void:
@@ -725,11 +926,17 @@ func _refresh() -> void:
 	_money.text = UIKit.money(school.money)
 	_students.text = "%d/%d" % [school.students.size(), school.student_count_cap()]
 	_rep.text = "Rep %d" % school.rep
-	_day.text = "Day %d" % school.day
+	if _insight != null:
+		_insight.text = "%d" % int(school.insight)
+	_day.text = "%s D%d" % [school.term_label(), school.day]
 	_clock.text = school.clock_text()
 	var goal := GameState.objective()
 	_goal_text.text = str(goal.get("text", ""))
-	_goal_hint.text = str(goal.get("hint", ""))
+	var hint := str(goal.get("hint", ""))
+	var progress := str(goal.get("progress", ""))
+	if progress != "":
+		hint = "%s  |  %s" % [hint, progress]
+	_goal_hint.text = hint
 	_update_speed_buttons()
 	_place_btn.disabled = not campus.build_valid
 
@@ -756,8 +963,14 @@ func _on_build_preview(valid: bool, message: String) -> void:
 
 
 func handle_back() -> bool:
+	if _choice_ui != null and _choice_ui.visible:
+		# A decision must be made before the school continues.
+		return true
 	if _modal.visible:
 		close_modal()
+		return true
+	if _any_sheet_open():
+		_close_sheets()
 		return true
 	if _build_active:
 		campus.cancel_build()
@@ -769,3 +982,14 @@ func handle_back() -> bool:
 		_close_facility()
 		return true
 	return false
+
+
+func _close_sheets() -> void:
+	if _roster.is_open():
+		_roster.close_panel()
+	if _staff.is_open():
+		_staff.close_panel()
+	if _research.is_open():
+		_research.close_panel()
+	if _goals.is_open():
+		_goals.close_panel()

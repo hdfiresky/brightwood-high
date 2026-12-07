@@ -35,6 +35,57 @@ func _ready() -> void:
 			campus.select_facility(int(classroom[0].id))
 			await get_tree().create_timer(0.3).timeout
 			await _shot("game_05_facility")
+			if hud:
+				hud._on_upgrade()
+				await get_tree().create_timer(0.3).timeout
+				print("after upgrade: panel=%s campus_sel=%d hud_sel=%d" % [
+					str(hud._facility_panel.visible), campus.selected_fid, hud._selected_fid])
+				hud._close_facility()
+				await get_tree().create_timer(0.2).timeout
+				print("after close: panel=%s" % str(hud._facility_panel.visible))
+	# Long-game screens: give the demo save some progress to display.
+	GameState.school.insight = 26
+	GameState.school.money = 4200
+	GameState.school.rep = 46
+	GameState.school.alumni = 3
+	GameState.school.milestones_done = 8
+	GameState.school.contract = {"kind": "academics", "target": 45.0,
+		"deadline": 12, "money": 526, "insight": 6, "rep": 3}
+	var hud2: GameHUD = get_tree().root.find_child("HUD", true, false)
+	if hud2:
+		hud2._open_roster(0)
+		await get_tree().create_timer(0.4).timeout
+		await _shot("game_06_students")
+		hud2._close_sheets()
+		await get_tree().create_timer(0.2).timeout
+		hud2._open_staff()
+		await get_tree().create_timer(0.3).timeout
+		await _shot("game_07_staff")
+		hud2._close_sheets()
+		await get_tree().create_timer(0.2).timeout
+		hud2._open_research()
+		await get_tree().create_timer(0.3).timeout
+		await _shot("game_08_research")
+		hud2._close_sheets()
+		await get_tree().create_timer(0.2).timeout
+		hud2._open_goals()
+		await get_tree().create_timer(0.3).timeout
+		await _shot("game_09_goals")
+		hud2._close_sheets()
+		await get_tree().create_timer(0.2).timeout
+		var choice: Dictionary = GameContent.CHOICES["film_crew"]
+		GameState.school.pending_choice = {"id": "film_crew", "title": choice.title,
+			"body": choice.body, "options": choice.options}
+		hud2._on_choice(GameState.school.pending_choice)
+		await get_tree().create_timer(0.3).timeout
+		await _shot("game_10_decision")
+		hud2._choice_ui.visible = false
+		GameState.school.pending_choice = {}
+		GameState.set_speed(1)
+		hud2._on_term({"term": 4, "year": 1, "graduates": 2, "students": 9,
+			"credit": 260, "alumni": 5})
+		await get_tree().create_timer(0.3).timeout
+		await _shot("game_11_term")
 	var school := GameState.school
 	print("day %d clock %s money %.0f rep %d students %d" % [
 		school.day, school.clock_text(), school.money, school.rep, school.students.size()])

@@ -8,6 +8,7 @@ signal selection_cleared
 signal build_state_changed(active: bool)
 signal build_preview_changed(valid: bool, message: String)
 signal facility_built(fid: int)
+signal student_selected(sid: int)
 
 const GRID := 24
 const GROUND_W := 768
@@ -373,9 +374,34 @@ func _handle_tap(screen_pos: Vector2) -> void:
 		return
 	var f := _facility_under(world, tile)
 	if f.is_empty():
+		var sid := _student_under(world)
+		if sid != 0:
+			student_selected.emit(sid)
+			return
 		clear_selection()
 	else:
 		select_facility(f.id)
+
+
+## Returns a tapped student id, or 0. Character sprites stand above their feet
+## position, so the hit box reaches upward from the ground point.
+func _student_under(world: Vector2) -> int:
+	var best := 0
+	var best_d := 999.0
+	for key in _student_views:
+		if int(key) <= 0:
+			continue
+		var sv: StudentView = _student_views[key]
+		var p: Vector2 = sv.position
+		if absf(world.x - p.x) > 10.0:
+			continue
+		if world.y > p.y + 4.0 or world.y < p.y - 28.0:
+			continue
+		var d: float = absf(world.x - p.x) + absf(world.y - (p.y - 12.0))
+		if d < best_d:
+			best_d = d
+			best = int(key)
+	return best
 
 
 ## Facilities are drawn above their footprint, so tapping a roof or wall must

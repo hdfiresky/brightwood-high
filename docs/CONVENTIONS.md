@@ -42,15 +42,22 @@ Four walk frames per row.
 - Fixed sim tick of 0.25 s real time; a game day is 240 s at 1x speed.
   Game clock runs 07:00 -> 22:00.
 - Grid 24x24. Building footprints are unwalkable; paths are walkable.
-- Student needs: energy, hunger, fun, social. Skills: academics, athletics,
-  creativity. Mood derives from needs.
-- Money sources: tuition (per student per class), events, achievements.
+- Student needs: energy, hunger, fun. Skills: academics, athletics,
+  creativity, social. Mood derives from needs.
+- Terms last 10 days (4 terms per year). At a term boundary students earn
+  credits from academics and attendance, advance a grade, and grade-4 students
+  graduate into alumni.
+- Money sources: tuition (per student per class), events, milestones, board
+  requests and graduation gifts. Daily teacher salaries and research project
+  costs are the recurring sinks.
+- Insight sources: daily teaching, milestones, personal student goals and
+  graduation. Research projects apply permanent simulation modifiers.
 - Offline: elapsed real seconds converted to game time at 25% efficiency, capped
-  at 8 hours, credited as tuition + facility income on load.
+  at 8 hours, credited as tuition + facility income + a little insight on load.
 
 ## Quality gates
 1. `python tools/art/build_all.py` regenerates every asset deterministically.
-2. `godot --headless --path . res://tests/TestRunner.tscn` passes all sim tests.
+2. `godot --headless --path . tests/SimTest.tscn` passes all sim tests.
 3. Screenshot harness renders 640x360 gameplay frames; visual review before a
    milestone is accepted.
 4. Android debug APK builds and installs on the emulator.

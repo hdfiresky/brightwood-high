@@ -35,6 +35,23 @@ var tutorial_step: int = 0
 var sound_on: bool = true
 var sim_time: float = 0.0
 
+# Long-game progression
+var insight: float = 0.0
+var researched: Array = []
+var research_counts: Dictionary = {}
+var alumni: int = 0
+var legacy: int = 0
+var milestones_done: int = 0
+var pending_choice: Dictionary = {}
+var seen_choices: Array = []
+var next_choice_day: int = 4
+var contract: Dictionary = {}
+var next_contract_day: int = 3
+var last_term_report: Dictionary = {}
+var notices: Array = []
+var stats: Dictionary = {"festivals": 0, "graduates": 0, "exams": 0, "sports": 0}
+var _mods: Dictionary = {}
+
 
 func _init(seed_value: int = 20261207) -> void:
 	rng.seed = seed_value
@@ -42,7 +59,6 @@ func _init(seed_value: int = 20261207) -> void:
 	tiles.resize(GameContent.GRID * GameContent.GRID)
 	blocked = PackedByteArray()
 	blocked.resize(GameContent.GRID * GameContent.GRID)
-	_make_campus()
 	_seed_starting_state()
 
 
@@ -106,13 +122,37 @@ func _seed_starting_state() -> void:
 	event_bonus = 0
 	total_earned = 0.0
 	sim_time = 0.0
+	insight = 0.0
+	researched.clear()
+	research_counts.clear()
+	alumni = 0
+	milestones_done = 0
+	pending_choice = {}
+	seen_choices.clear()
+	next_choice_day = 4
+	contract = {}
+	next_contract_day = 3
+	last_term_report = {}
+	notices.clear()
+	stats = {"festivals": 0, "graduates": 0, "exams": 0, "sports": 0}
+	_mods = {}
 	facilities.clear()
 	students.clear()
 	teachers.clear()
+	props.clear()
+	_make_campus()
+	for i in blocked.size():
+		blocked[i] = 0
 	add_facility("classroom", 7, 7)
 	add_facility("office", 13, 7)
 	for i in 4:
 		add_student(i)
+	# The opening cohort is part-way through school so the first graduation
+	# arrives within the first couple of terms instead of a year away.
+	var opening := [[4, 45.0], [4, 30.0], [3, 35.0], [2, 20.0]]
+	for i in mini(opening.size(), students.size()):
+		students[i].grade = opening[i][0]
+		students[i].credits = opening[i][1]
 	add_teacher()
 	# small decorative props on the plaza
 	props.append({"kind": "fountain", "x": 10, "y": 10})
@@ -126,6 +166,11 @@ func _seed_starting_state() -> void:
 	props.append({"kind": "bush_flowers", "x": 6, "y": 21})
 	props.append({"kind": "bush", "x": 10, "y": 20})
 	props.append({"kind": "vending", "x": 15, "y": 8})
+	_recompute_mods()
+	# Legacy bonuses carry across fresh campuses.
+	if legacy > 0:
+		money += 250.0 * legacy
+		insight += 5.0 * legacy
 	add_log("Welcome to Brightwood High!")
 
 
@@ -133,6 +178,57 @@ func add_log(text: String) -> void:
 	log_entries.append({"day": day, "text": text})
 	if log_entries.size() > 40:
 		log_entries.pop_front()
+
+
+func _notice(text: String) -> void:
+	notices.append(text)
+	if notices.size() > 16:
+		notices.pop_front()
+
+
+# ----------------------------------------------------------------- modifiers
+func _recompute_mods() -> void:
+	_mods = {
+		"learning": 1.0, "class": 1.0, "needs": 1.0, "fun": 1.0,
+		"income": 1.0, "passive": 1.0, "offline": 1.0, "grad": 1.0,
+		"academics": 1.0, "athletics": 1.0, "creativity": 1.0, "social": 1.0,
+		"rep": 0.0, "cap": 0, "enroll": 0.0, "aura": 0.0, "insight": 0.0,
+	}
+	# Each legacy run makes the next campus a little stronger.
+	if legacy > 0:
+		_mods.learning *= 1.0 + 0.10 * float(legacy)
+		_mods.income *= 1.0 + 0.15 * float(legacy)
+	for id in researched:
+		var node: Dictionary = GameContent.RESEARCH.get(id, {})
+		for key in node.get("mods", {}):
+			var value: float = float(node.mods[key])
+			if key in ["rep", "cap", "enroll", "aura", "insight"]:
+				_mods[key] = float(_mods.get(key, 0.0)) + value
+			else:
+				_mods[key] = float(_mods.get(key, 1.0)) * value
+	for id in research_counts:
+		var node2: Dictionary = GameContent.REPEATABLES.get(id, {})
+		var count := int(research_counts[id])
+		if count <= 0:
+			continue
+		for key in node2.get("mods", {}):
+			var value2: float = float(node2.mods[key])
+			if key in ["rep", "cap", "enroll", "aura", "insight"]:
+				_mods[key] = float(_mods.get(key, 0.0)) + value2 * float(count)
+			else:
+				_mods[key] = float(_mods.get(key, 1.0)) * pow(value2, float(count))
+
+
+func mod(key: String, fallback: float = 1.0) -> float:
+	return float(_mods.get(key, fallback))
+
+
+func research_level(id: String) -> bool:
+	return researched.has(id)
+
+
+func skill_name(skill: String) -> String:
+	return str(GameContent.SKILL_NAMES.get(skill, skill.capitalize()))
 
 
 # --------------------------------------------------------------------- helpers
@@ -257,12 +353,12 @@ func teacher_by_id(tid: int) -> Dictionary:
 
 
 func student_count_cap() -> int:
-	return clampi(4 + int(rep / 8), 4, 20)
+	return clampi(4 + int(rep / 8) + int(mod("cap", 0.0)), 4, 28)
 
 
 # --------------------------------------------------------------------- creation
 func add_student(seed_index: int = -1) -> Dictionary:
-	if students.size() >= 24:
+	if students.size() >= 28:
 		return {}
 	var idx := students.size() if seed_index < 0 else seed_index
 	var trait_key: String = GameContent.TRAIT_KEYS[idx % GameContent.TRAIT_KEYS.size()]
@@ -272,6 +368,7 @@ func add_student(seed_index: int = -1) -> Dictionary:
 	var start := Vector2(gate.x + 0.5, gate.y + 0.5)
 	if not walkable(gate.x, gate.y):
 		start = Vector2(20.5, 20.5)
+	var bonus := mod("enroll", 0.0)
 	var s := {
 		"id": next_id,
 		"name": GameContent.make_student_name(idx),
@@ -281,29 +378,39 @@ func add_student(seed_index: int = -1) -> Dictionary:
 		"path": [], "state": "idle", "timer": rng.randf_range(0.5, 2.5),
 		"target_facility": 0, "activity": "", "dir": "down",
 		"moving": false, "anim": 0.0, "speed": rng.randf_range(2.0, 2.5),
-		"skills": {"academics": rng.randf_range(4, 12), "athletics": rng.randf_range(4, 12),
-			"creativity": rng.randf_range(4, 12), "social": rng.randf_range(4, 12)},
+		"skills": {"academics": rng.randf_range(4, 12) + bonus,
+			"athletics": rng.randf_range(4, 12) + bonus,
+			"creativity": rng.randf_range(4, 12) + bonus,
+			"social": rng.randf_range(4, 12) + bonus},
 		"needs": {"energy": rng.randf_range(70, 95), "hunger": rng.randf_range(60, 90),
 			"fun": rng.randf_range(60, 90)},
 		"friendships": {},
 		"bubble": "", "bubble_t": 0.0,
 		"cooldown": 0.0,
 		"arrived": false,
+		"grade": 1, "credits": 0.0, "enrolled_day": day,
+		"attended": 0, "classes": 0, "goals_done": 0,
+		"goal": {}, "goal_done": false, "mentored_day": 0,
 	}
 	next_id += 1
 	students.append(s)
+	_assign_goal(s)
 	return s
 
 
-func add_teacher() -> Dictionary:
+func add_teacher(specialty: String = "") -> Dictionary:
 	var idx := teachers.size()
+	var skills := ["academics", "athletics", "creativity", "social"]
+	var spec: String = specialty if skills.has(specialty) else skills[idx % skills.size()]
 	var t := {
 		"id": next_id,
-		"name": ["Mr. Hale", "Ms. Rivera", "Mr. Okafor", "Ms. Ito"][idx % 4],
+		"name": GameContent.TEACHER_NAMES[idx % GameContent.TEACHER_NAMES.size()],
 		"variant": idx % 3,
 		"x": 12.5, "y": 12.5, "path": [], "state": "idle", "timer": 1.0,
 		"target_facility": 0, "dir": "down", "moving": false, "anim": 0.0,
 		"speed": 1.9, "room": 0,
+		"specialty": spec, "level": 1, "xp": 0.0,
+		"salary": 40 + 15 * idx,
 	}
 	next_id += 1
 	teachers.append(t)
@@ -369,8 +476,9 @@ func build(type: String, gx: int, gy: int) -> Dictionary:
 	var def: Dictionary = GameContent.FACILITIES[type]
 	money -= float(def.cost)
 	var f := add_facility(type, gx, gy)
-	rep += 2
+	rep += 1
 	add_log("Built a %s." % def.name)
+	evaluate_milestones()
 	return {"ok": true, "facility": f}
 
 
@@ -391,8 +499,9 @@ func upgrade(fid: int) -> Dictionary:
 		return {"ok": false, "error": "Not enough funds"}
 	money -= cost
 	f.level += 1
-	rep += 2
+	rep += 1
 	add_log("%s upgraded to level %d." % [def.name, f.level])
+	evaluate_milestones()
 	return {"ok": true}
 
 
@@ -410,6 +519,604 @@ func sell(fid: int) -> Dictionary:
 				blocked[_idx(x, y)] = 0
 	add_log("Removed a %s." % def.name)
 	return {"ok": true, "refund": refund}
+
+
+# ------------------------------------------------------------------ research
+func research_error(id: String) -> String:
+	if not GameContent.RESEARCH.has(id):
+		return "Unknown project"
+	if researched.has(id):
+		return "Already researched"
+	var node: Dictionary = GameContent.RESEARCH[id]
+	for req in node.get("requires", []):
+		if not researched.has(req):
+			return "Requires %s" % str(GameContent.RESEARCH[req].name)
+	if insight < float(node.cost):
+		return "Need %d insight" % int(node.cost)
+	if money < float(node.get("money", 0)):
+		return "Not enough funds"
+	return ""
+
+
+func can_research(id: String) -> bool:
+	return research_error(id) == ""
+
+
+func research(id: String) -> Dictionary:
+	var err := research_error(id)
+	if err != "":
+		return {"ok": false, "error": err}
+	var node: Dictionary = GameContent.RESEARCH[id]
+	insight -= float(node.cost)
+	money -= float(node.get("money", 0))
+	researched.append(id)
+	_recompute_mods()
+	rep += 1
+	add_log("Research complete: %s." % str(node.name))
+	_notice("Research complete: %s" % str(node.name))
+	evaluate_milestones()
+	return {"ok": true, "node": node}
+
+
+func repeatable_level(id: String) -> int:
+	return int(research_counts.get(id, 0))
+
+
+func research_total() -> int:
+	var total := researched.size()
+	for id in research_counts:
+		total += int(research_counts[id])
+	return total
+
+
+func repeatable_cost(id: String) -> Dictionary:
+	var node: Dictionary = GameContent.REPEATABLES.get(id, {})
+	var level := repeatable_level(id)
+	return {
+		"insight": int(node.get("insight", 0)) + int(node.get("insight_step", 0)) * level,
+		"money": int(node.get("money", 0)) + int(node.get("money_step", 0)) * level,
+	}
+
+
+func repeatable_error(id: String) -> String:
+	if not GameContent.REPEATABLES.has(id):
+		return "Unknown grant"
+	var cost := repeatable_cost(id)
+	if insight < float(cost.insight):
+		return "Need %d insight" % int(cost.insight)
+	if money < float(cost.money):
+		return "Not enough funds"
+	return ""
+
+
+func research_repeatable(id: String) -> Dictionary:
+	var err := repeatable_error(id)
+	if err != "":
+		return {"ok": false, "error": err}
+	var cost := repeatable_cost(id)
+	var node: Dictionary = GameContent.REPEATABLES[id]
+	insight -= float(cost.insight)
+	money -= float(cost.money)
+	research_counts[id] = repeatable_level(id) + 1
+	_recompute_mods()
+	add_log("Grant secured: %s level %d." % [str(node.name), repeatable_level(id)])
+	_notice("%s level %d secured." % [str(node.name), repeatable_level(id)])
+	return {"ok": true, "level": repeatable_level(id)}
+
+
+# ----------------------------------------------------------------- contracts
+func total_facility_levels() -> int:
+	var total := 0
+	for f in facilities:
+		total += int(f.level)
+	return total
+
+
+func _contract_value(kind: String) -> float:
+	match kind:
+		"earn":
+			return total_earned
+		"students":
+			return float(students.size())
+		"academics":
+			return students_avg_academics()
+		"rep":
+			return float(rep)
+		"research":
+			return float(researched.size())
+		"build":
+			return float(facilities.size())
+		"levels":
+			return float(total_facility_levels())
+		"festival":
+			return float(stats.get("festivals", 0))
+	return 0.0
+
+
+func _new_contract() -> void:
+	if not contract.is_empty():
+		return
+	var options: Array = []
+	options.append({"kind": "earn", "target": total_earned + 300.0 + float(rep) * 5.0})
+	options.append({"kind": "rep", "target": float(rep + 10)})
+	options.append({"kind": "academics", "target": students_avg_academics() + 4.0})
+	options.append({"kind": "research", "target": float(researched.size() + 1)})
+	options.append({"kind": "build", "target": float(facilities.size() + 1)})
+	options.append({"kind": "levels", "target": float(total_facility_levels() + 2)})
+	if students.size() < student_count_cap():
+		options.append({"kind": "students", "target": float(students.size() + 2)})
+	if day >= 8:
+		options.append({"kind": "festival", "target": float(stats.get("festivals", 0) + 1)})
+	var pick: Dictionary = options[rng.randi_range(0, options.size() - 1)]
+	var reward_money := 250.0 + float(rep) * 6.0
+	var reward_insight := 4 + int(rep / 20.0)
+	contract = {
+		"kind": pick.kind, "target": pick.target,
+		"deadline": day + 6, "money": reward_money,
+		"insight": reward_insight, "rep": 3,
+	}
+	_notice("Board request: %s by day %d." % [
+		contract_text(), int(contract.deadline)])
+
+
+func contract_text() -> String:
+	if contract.is_empty():
+		return "No board request right now."
+	var kind := str(contract.get("kind", ""))
+	var target: float = float(contract.get("target", 0.0))
+	match kind:
+		"earn":
+			return "Reach %s total earnings" % UIKit.money(float(target))
+		"students":
+			return "Enrol %d students" % int(target)
+		"academics":
+			return "Reach %d average academics" % int(target)
+		"rep":
+			return "Reach %d reputation" % int(target)
+		"research":
+			return "Finish %d research projects" % int(target)
+		"build":
+			return "Have %d facilities on campus" % int(target)
+		"levels":
+			return "Have %d total facility levels" % int(target)
+		"festival":
+			return "Host %d school festivals" % int(target)
+	return "Board request"
+
+
+func contract_progress_text() -> String:
+	if contract.is_empty():
+		return ""
+	var kind := str(contract.get("kind", ""))
+	var current := _contract_value(kind)
+	var target := float(contract.get("target", 0.0))
+	if kind == "earn":
+		return "%s / %s earned" % [UIKit.money(current), UIKit.money(target)]
+	return "%d / %d" % [int(current), int(target)]
+
+
+func _check_contract() -> void:
+	if contract.is_empty():
+		if day >= next_contract_day:
+			_new_contract()
+		return
+	var kind := str(contract.get("kind", ""))
+	if _contract_value(kind) >= float(contract.get("target", 0.0)):
+		money += float(contract.get("money", 0))
+		insight += float(contract.get("insight", 0))
+		rep += int(contract.get("rep", 0))
+		stats.contracts = int(stats.get("contracts", 0)) + 1
+		_notice("Board request complete! +%s, +%d insight." % [
+			UIKit.money(float(contract.get("money", 0))), int(contract.get("insight", 0))])
+		add_log("Completed a board request: %s." % contract_text())
+		contract = {}
+		next_contract_day = day + 1
+	elif day > int(contract.get("deadline", 0)):
+		_notice("Board request expired.")
+		contract = {}
+		next_contract_day = day + 2
+
+
+# --------------------------------------------------------------------- staff
+func teacher_salary_total() -> int:
+	var total := 0
+	for t in teachers:
+		total += int(t.salary)
+	return total
+
+
+func hire_cost() -> int:
+	return 300 + 200 * teachers.size()
+
+
+func hire_teacher() -> Dictionary:
+	if teachers.size() >= 6:
+		return {"ok": false, "error": "The staff room is full"}
+	var cost := hire_cost()
+	if money < float(cost):
+		return {"ok": false, "error": "Not enough funds"}
+	money -= float(cost)
+	var t := add_teacher()
+	rep = maxi(0, rep)
+	add_log("Hired %s (%s)." % [t.name, skill_name(t.specialty)])
+	_notice("Hired %s, a %s specialist." % [t.name, skill_name(t.specialty)])
+	return {"ok": true, "teacher": t}
+
+
+func fire_teacher(tid: int) -> Dictionary:
+	if teachers.size() <= 1:
+		return {"ok": false, "error": "You need at least one teacher"}
+	var t := teacher_by_id(tid)
+	if t.is_empty():
+		return {"ok": false, "error": "Missing teacher"}
+	teachers.erase(t)
+	rep = maxi(0, rep - 1)
+	add_log("%s left the school." % t.name)
+	return {"ok": true}
+
+
+func mentor_student(sid: int) -> Dictionary:
+	var s := student_by_id(sid)
+	if s.is_empty():
+		return {"ok": false, "error": "Missing student"}
+	if int(s.get("mentored_day", 0)) == day:
+		return {"ok": false, "error": "Already mentored today"}
+	var cost := 75.0
+	if money < cost:
+		return {"ok": false, "error": "Not enough funds"}
+	money -= cost
+	s.mentored_day = day
+	s.skills.academics = minf(100.0, float(s.skills.academics) + 1.5)
+	s.skills.social = minf(100.0, float(s.skills.social) + 1.0)
+	s.needs.fun = minf(100.0, float(s.needs.fun) + 8.0)
+	s.needs.energy = minf(100.0, float(s.needs.energy) + 5.0)
+	add_log("You spent time mentoring %s." % s.name)
+	_notice("%s feels encouraged. +academics, +mood" % s.name)
+	return {"ok": true}
+
+
+func teacher_class_bonus() -> float:
+	var bonus := 1.0
+	for t in teachers:
+		bonus += 0.05 + 0.02 * (int(t.level) - 1)
+	return bonus * (1.0 + mod("aura", 0.0))
+
+
+func teacher_specialty_bonus(skill: String) -> float:
+	var bonus := 0.0
+	for t in teachers:
+		if t.specialty == skill:
+			bonus += 0.04 * float(t.level)
+	return bonus
+
+
+# ------------------------------------------------------------ student goals
+func _assign_goal(s: Dictionary) -> void:
+	var kinds := ["academics", "athletics", "creativity", "social", "friends",
+		"joy", "attend"]
+	var kind: String = kinds[rng.randi_range(0, kinds.size() - 1)]
+	var done := int(s.get("goals_done", 0))
+	var target := 0
+	var desc := ""
+	if kind == "friends":
+		target = mini(1 + int(done / 2), 4)
+		desc = "Make %d friendships" % target
+	elif kind == "joy":
+		target = 80
+		desc = "Feel truly happy (80+)"
+	elif kind == "attend":
+		target = int(s.get("classes", 0)) + 10 + 4 * done
+		desc = "Attend %d more classes" % (target - int(s.get("classes", 0)))
+	else:
+		target = int(minf(95.0, 16.0 + 6.0 * float(done) + rng.randf_range(0.0, 6.0)))
+		desc = "Reach %d %s" % [target, skill_name(kind)]
+	s.goal = {
+		"kind": kind, "target": target, "desc": desc, "done": false,
+		"reward_money": 50 + 15 * done + int(target / 2),
+		"reward_insight": 1 + int(done / 3),
+	}
+	s.goal_wait = 0
+
+
+func _goal_met(s: Dictionary) -> bool:
+	var g: Dictionary = s.get("goal", {})
+	if g.is_empty() or bool(g.get("done", false)):
+		return false
+	var kind := str(g.get("kind", ""))
+	var target := float(g.get("target", 0))
+	if kind == "friends":
+		var n := 0
+		for key in s.friendships:
+			if float(s.friendships[key]) >= 20.0:
+				n += 1
+		return float(n) >= target
+	if kind == "joy":
+		return _happiness(s) >= target
+	if kind == "attend":
+		return float(s.get("classes", 0)) >= target
+	return float(s.skills.get(kind, 0.0)) >= target
+
+
+func _check_student_goals() -> void:
+	for s in students:
+		if int(s.get("goal_wait", 0)) > 0:
+			s.goal_wait = int(s.goal_wait) - 1
+			if int(s.goal_wait) <= 0:
+				_assign_goal(s)
+			continue
+		if _goal_met(s):
+			var g: Dictionary = s.goal
+			g.done = true
+			s.goals_done = int(s.get("goals_done", 0)) + 1
+			money += float(g.get("reward_money", 0))
+			insight += float(g.get("reward_insight", 0))
+			_notice("%s: %s  (+%s, +%d insight)" % [s.name, str(g.desc),
+				UIKit.money(float(g.get("reward_money", 0))),
+				int(g.get("reward_insight", 0))])
+			s.goal_wait = 2
+
+
+# ----------------------------------------------------------------- milestones
+func current_milestone() -> Dictionary:
+	if milestones_done >= GameContent.MILESTONES.size():
+		return {}
+	return GameContent.MILESTONES[milestones_done]
+
+
+func milestone_reached(m: Dictionary) -> bool:
+	var c: Dictionary = m.get("check", {})
+	var n := int(c.get("n", 0))
+	match str(c.get("type", "")):
+		"built":
+			return facility_of_type(str(c.get("id", ""))).size() >= n
+		"level":
+			for f in facilities:
+				if int(f.level) >= n:
+					return true
+			return false
+		"rep":
+			return rep >= n
+		"students":
+			return students.size() >= n
+		"academics":
+			return students_avg_academics() >= float(n)
+		"alumni":
+			return alumni >= n
+		"research":
+			return researched.size() >= n
+		"rank":
+			return campus_stars() >= n
+		"stat":
+			return int(stats.get(str(c.get("key", "")), 0)) >= n
+		"earned":
+			return total_earned >= float(n)
+		"day":
+			return day >= n
+	return false
+
+
+func milestone_progress_text(m: Dictionary) -> String:
+	var c: Dictionary = m.get("check", {})
+	var n := int(c.get("n", 0))
+	match str(c.get("type", "")):
+		"built":
+			return "%d / %d built" % [facility_of_type(str(c.get("id", ""))).size(), n]
+		"level":
+			var best := 0
+			for f in facilities:
+				best = maxi(best, int(f.level))
+			return "Best facility: level %d / %d" % [best, n]
+		"rep":
+			return "Reputation %d / %d" % [rep, n]
+		"students":
+			return "%d / %d students" % [students.size(), n]
+		"academics":
+			return "Average academics %d / %d" % [int(students_avg_academics()), n]
+		"alumni":
+			return "%d / %d alumni" % [alumni, n]
+		"research":
+			return "%d / %d projects" % [researched.size(), n]
+		"rank":
+			return "%d / %d stars" % [campus_stars(), n]
+		"stat":
+			return "%d / %d" % [int(stats.get(str(c.get("key", "")), 0)), n]
+		"earned":
+			return "%s / %s earned" % [UIKit.money(total_earned), UIKit.money(float(n))]
+		"day":
+			return "Day %d / %d" % [day, n]
+	return "In progress"
+
+
+func evaluate_milestones() -> Array:
+	var completed: Array = []
+	var guard := 0
+	while milestones_done < GameContent.MILESTONES.size() and guard < 12:
+		guard += 1
+		var m: Dictionary = GameContent.MILESTONES[milestones_done]
+		if not milestone_reached(m):
+			break
+		milestones_done += 1
+		money += float(m.get("money", 0))
+		insight += float(m.get("insight", 0))
+		add_log("Milestone: %s." % str(m.text))
+		_notice("Goal complete: %s" % str(m.text))
+		completed.append(m)
+	return completed
+
+
+# ---------------------------------------------------------------- rank/legacy
+func rank_score() -> float:
+	return rep * 0.5 + facilities.size() * 2.0 + students_avg_academics() * 0.3 \
+		+ alumni * 3.0 + researched.size() * 1.5
+
+
+func campus_stars() -> int:
+	var score := rank_score()
+	var stars := 1
+	for i in range(1, GameContent.RANK_THRESHOLDS.size()):
+		if score >= float(GameContent.RANK_THRESHOLDS[i]):
+			stars = i + 1
+	return stars
+
+
+func next_star_score() -> float:
+	var stars := campus_stars()
+	if stars >= GameContent.RANK_THRESHOLDS.size():
+		return float(GameContent.RANK_THRESHOLDS[-1])
+	return float(GameContent.RANK_THRESHOLDS[stars])
+
+
+func can_prestige() -> bool:
+	return campus_stars() >= GameContent.RANK_THRESHOLDS.size()
+
+
+func prestige() -> Dictionary:
+	if not can_prestige():
+		return {"ok": false, "error": "Earn 5 campus stars first"}
+	legacy += 1
+	var old_alumni := alumni
+	_seed_starting_state()
+	add_log("Legacy %d: a new campus rises on old foundations." % legacy)
+	_notice("Prestige! Legacy %d. Alumni from the old campus: %d." % [legacy, old_alumni])
+	return {"ok": true, "legacy": legacy, "alumni": old_alumni}
+
+
+# --------------------------------------------------------------------- terms
+func term_index() -> int:
+	return (day - 1) / GameContent.TERM_DAYS + 1
+
+
+func year_index() -> int:
+	return (term_index() - 1) / GameContent.TERMS_PER_YEAR + 1
+
+
+func term_in_year() -> int:
+	return (term_index() - 1) % GameContent.TERMS_PER_YEAR + 1
+
+
+func term_label() -> String:
+	return "Y%d T%d" % [year_index(), term_in_year()]
+
+
+func _end_term() -> void:
+	var graduates: Array = []
+	var total_credit := 0.0
+	for s in students:
+		var gain := 30.0 + float(s.skills.academics) * 0.8 \
+			+ minf(15.0, float(s.get("attended", 0)) * 0.4)
+		s.credits = float(s.credits) + gain
+		total_credit += gain
+		s.attended = 0
+		while float(s.credits) >= GameContent.GRADUATE_CREDITS:
+			if int(s.grade) < 4:
+				s.grade = int(s.grade) + 1
+				s.credits = float(s.credits) - GameContent.GRADUATE_CREDITS
+			else:
+				graduates.append(s)
+				break
+	for s in graduates:
+		students.erase(s)
+		alumni += 1
+		stats.graduates = int(stats.get("graduates", 0)) + 1
+		var gift := (150.0 + float(s.skills.academics) * 3.0) * mod("grad", 1.0)
+		money += gift
+		total_earned += gift
+		insight += 3.0
+		rep += 4
+		add_log("%s graduated! The alumni fund grows." % s.name)
+		_notice("%s graduated with %d academics. +%s" % [s.name,
+			int(s.skills.academics), UIKit.money(gift)])
+	# Teachers improve a little every term they teach.
+	for t in teachers:
+		t.xp = float(t.xp) + 25.0 + float(students.size())
+		while float(t.xp) >= 100.0 * float(t.level) and int(t.level) < 5:
+			t.xp = float(t.xp) - 100.0 * float(t.level)
+			t.level = int(t.level) + 1
+			t.salary = int(t.salary) + 10
+			_notice("%s reached teacher level %d." % [t.name, int(t.level)])
+	last_term_report = {
+		"key": term_index(),
+		"term": term_in_year(), "year": year_index(),
+		"graduates": graduates.size(),
+		"credit": int(total_credit),
+		"students": students.size(),
+		"alumni": alumni,
+	}
+	evaluate_milestones()
+
+
+# ------------------------------------------------------------------- choices
+func _maybe_choice() -> void:
+	if not pending_choice.is_empty():
+		return
+	if day < next_choice_day:
+		return
+	var pool: Array = []
+	var total := 0.0
+	for id in GameContent.CHOICE_ORDER:
+		if seen_choices.has(id):
+			continue
+		var c: Dictionary = GameContent.CHOICES[id]
+		if day < int(c.get("min_day", 0)):
+			continue
+		pool.append(id)
+		total += float(c.get("weight", 1.0))
+	if pool.is_empty():
+		seen_choices.clear()
+		next_choice_day = day + 6
+		return
+	var roll := rng.randf() * total
+	var pick := str(pool[0])
+	for id in pool:
+		roll -= float(GameContent.CHOICES[id].get("weight", 1.0))
+		if roll <= 0.0:
+			pick = id
+			break
+	var c2: Dictionary = GameContent.CHOICES[pick]
+	pending_choice = {
+		"id": pick, "title": c2.title, "body": c2.body,
+		"options": c2.options,
+	}
+	next_choice_day = day + rng.randi_range(6, 9)
+	seen_choices.append(pick)
+
+
+func choice_option_available(index: int) -> bool:
+	if pending_choice.is_empty():
+		return false
+	var options: Array = pending_choice.get("options", [])
+	if index < 0 or index >= options.size():
+		return false
+	var cost := float(options[index].get("money", 0))
+	return cost >= 0.0 or money >= -cost
+
+
+func resolve_choice(index: int) -> Dictionary:
+	if pending_choice.is_empty():
+		return {"ok": false, "error": "No decision is waiting"}
+	var options: Array = pending_choice.get("options", [])
+	if index < 0 or index >= options.size():
+		return {"ok": false, "error": "Unknown option"}
+	if not choice_option_available(index):
+		return {"ok": false, "error": "Not enough funds"}
+	var option: Dictionary = options[index]
+	money += float(option.get("money", 0))
+	rep = maxi(0, rep + int(option.get("rep", 0)))
+	insight += float(option.get("insight", 0))
+	for s in students:
+		for key in ["academics", "athletics", "creativity", "social"]:
+			if option.has(key):
+				s.skills[key] = minf(100.0, float(s.skills[key]) + float(option[key]))
+		for key in ["fun", "energy", "hunger"]:
+			if option.has(key):
+				s.needs[key] = clampf(float(s.needs[key]) + float(option[key]), 0.0, 100.0)
+	if bool(option.get("add_student", false)):
+		add_student(students.size())
+	var result := str(option.get("result", ""))
+	add_log("%s - %s" % [str(pending_choice.get("title", "Decision")), result])
+	pending_choice = {}
+	evaluate_milestones()
+	return {"ok": true, "result": result}
 
 
 # --------------------------------------------------------------------- phases
@@ -516,16 +1223,23 @@ func tick(dt_real: float, speed: float) -> void:
 
 func _new_day() -> void:
 	day += 1
-	rep += 1 + int(students_avg_academics() / 25.0)
+	var avg_acad := students_avg_academics()
+	rep += 1 + int(avg_acad / 50.0) + int(mod("rep", 0.0))
+	insight += 1.0 + avg_acad / 35.0 + mod("insight", 0.0)
+	money -= float(teacher_salary_total())
+	# Term boundaries are the rhythm of the school year.
+	if (day - 1) % GameContent.TERM_DAYS == 0:
+		_end_term()
 	var ev: String = GameContent.unlock_for_day(day)
 	if ev != "":
 		_trigger_event(ev)
 	# enrollment grows with reputation
 	if students.size() < student_count_cap() and rng.randf() < 0.8:
 		add_student(students.size())
-	# second teacher at higher reputation
-	if teachers.size() < 3 and rep >= 40 + teachers.size() * 25:
-		add_teacher()
+	_check_student_goals()
+	evaluate_milestones()
+	_check_contract()
+	_maybe_choice()
 
 
 func _trigger_event(ev: String) -> void:
@@ -534,6 +1248,12 @@ func _trigger_event(ev: String) -> void:
 	event_bonus += int(e.get("rep", 0))
 	money += float(e.get("money", 0))
 	last_event = {"type": ev, "day": day, "name": e.name, "desc": e.desc, "icon": e.icon}
+	if ev == "festival":
+		stats.festivals = int(stats.get("festivals", 0)) + 1
+	elif ev == "exam":
+		stats.exams = int(stats.get("exams", 0)) + 1
+	elif ev == "sports":
+		stats.sports = int(stats.get("sports", 0)) + 1
 	if ev == "graduation":
 		var graduates: Array = []
 		for s in students:
@@ -541,9 +1261,15 @@ func _trigger_event(ev: String) -> void:
 				graduates.append(s)
 		for s in graduates:
 			students.erase(s)
+			alumni += 1
+			stats.graduates = int(stats.get("graduates", 0)) + 1
 			add_log("%s graduated with honors!" % s.name)
+			_notice("%s graduated with honors." % s.name)
 		if graduates.is_empty():
 			add_log("Graduation day - no one quite ready, but the school celebrates!")
+		else:
+			rep += 2 * graduates.size()
+			insight += 2.0 * graduates.size()
 	else:
 		for s in students:
 			if e.has("academics"):
@@ -560,9 +1286,10 @@ func _tick_student(s: Dictionary, sim_dt: float) -> void:
 	s.bubble_t = maxf(0.0, s.bubble_t - sim_dt)
 	s.cooldown = maxf(0.0, s.cooldown - sim_dt)
 	# needs drift
-	s.needs.hunger = clampf(s.needs.hunger - 0.9 * sim_dt, 0.0, 100.0)
-	s.needs.energy = clampf(s.needs.energy - 0.35 * sim_dt, 0.0, 100.0)
-	s.needs.fun = clampf(s.needs.fun - 0.55 * sim_dt, 0.0, 100.0)
+	var nd := mod("needs", 1.0)
+	s.needs.hunger = clampf(s.needs.hunger - 0.9 * nd * sim_dt, 0.0, 100.0)
+	s.needs.energy = clampf(s.needs.energy - 0.35 * nd * sim_dt, 0.0, 100.0)
+	s.needs.fun = clampf(s.needs.fun - 0.55 * nd * sim_dt, 0.0, 100.0)
 	if s.state == "walk":
 		_move_student(s, sim_dt)
 	elif s.state == "use":
@@ -624,16 +1351,20 @@ func _arrive(s: Dictionary) -> void:
 	s.timer = rng.randf_range(5.0, 10.0)
 	s.bubble = _emote_for(s.activity)
 	s.bubble_t = 3.0
+	var fun_mul := mod("fun", 1.0)
+	if s.activity == "class":
+		s.attended = int(s.get("attended", 0)) + 1
+		s.classes = int(s.get("classes", 0)) + 1
 	# open facilities reward a little extra social time
 	if s.activity == "eat":
 		s.needs.hunger = minf(100.0, s.needs.hunger + 55.0)
 	elif s.activity == "play" or s.activity == "sport":
-		s.needs.fun = minf(100.0, s.needs.fun + 35.0)
+		s.needs.fun = minf(100.0, s.needs.fun + 35.0 * fun_mul)
 	elif s.activity == "relax":
 		s.needs.energy = minf(100.0, s.needs.energy + 25.0)
-		s.needs.fun = minf(100.0, s.needs.fun + 15.0)
+		s.needs.fun = minf(100.0, s.needs.fun + 15.0 * fun_mul)
 	elif s.activity == "club":
-		s.needs.fun = minf(100.0, s.needs.fun + 25.0)
+		s.needs.fun = minf(100.0, s.needs.fun + 25.0 * fun_mul)
 	_meet_friends(s, f)
 
 
@@ -646,9 +1377,11 @@ func _learning_tick(s: Dictionary, sim_dt: float) -> void:
 	var trait_info: Dictionary = GameContent.TRAITS[s.trait]
 	var bias: float = 1.0 + float(trait_info.get(skill, 0.0))
 	var level_bonus: float = 1.0 + 0.18 * (float(f.level) - 1.0)
-	var rate: float = 0.20 * bias * level_bonus
-	if s.activity == "class" and not teachers.is_empty():
-		rate *= 1.0 + 0.10 * teachers.size()
+	var rate: float = 0.030 * bias * level_bonus * mod("learning", 1.0)
+	rate *= mod(skill, 1.0)
+	rate *= 1.0 + teacher_specialty_bonus(skill)
+	if s.activity == "class":
+		rate *= teacher_class_bonus() * mod("class", 1.0)
 	s.skills[skill] = minf(100.0, s.skills[skill] + rate * sim_dt)
 	# class also improves a second skill a little
 	if skill != "academics":
@@ -860,7 +1593,8 @@ func _tick_economy(sim_dt: float, _dt_real: float) -> void:
 		var avg := acad_sum / float(in_class)
 		var teacher_bonus := 1.0 + 0.10 * teachers.size()
 		var hours := sim_dt / 60.0 * (DAY_MINUTES / DAY_SECONDS)
-		var gain := float(in_class) * 6.0 * hours * (1.0 + avg / 150.0) * teacher_bonus * TUITION_RATE
+		var gain := float(in_class) * 6.0 * hours * (1.0 + avg / 150.0) \
+			* teacher_bonus * TUITION_RATE * mod("income", 1.0)
 		money += gain
 		total_earned += gain
 		tuition_pool += gain
@@ -870,22 +1604,24 @@ func _tick_economy(sim_dt: float, _dt_real: float) -> void:
 	for f in facilities:
 		var def: Dictionary = GameContent.FACILITIES[f.type]
 		var passive: float = float(def.income) * float(f.level) * PASSIVE_RATE * sim_dt
+		passive *= mod("passive", 1.0) * mod("income", 1.0)
 		money += passive
 		total_earned += passive
 
 
 # ------------------------------------------------------------------ utilities
 func current_objective() -> Dictionary:
-	if tutorial_step == 0:
-		return {"text": "Build a Garden", "hint": "Tap BUILD, then choose Garden."}
-	if tutorial_step == 1:
-		return {"text": "Upgrade any facility", "hint": "Select a building, then tap Upgrade."}
-	if tutorial_step == 2:
-		return {"text": "Reach 18 reputation", "hint": "Build and upgrade to earn prestige."}
-	if tutorial_step == 3:
-		return {"text": "Host the School Festival", "hint": "Festivals arrive every few days."}
-	return {"text": "Grow Brightwood into a prestigious academy",
-		"hint": "Unlock the Library, Lab and Gym."}
+	var m := current_milestone()
+	if m.is_empty():
+		if can_prestige():
+			return {"text": "Found a legacy campus",
+				"hint": "Begin again with permanent bonuses. The board keeps posting requests.",
+				"progress": "Legacy %d" % legacy}
+		return {"text": "Earn 5 campus stars",
+			"hint": "Keep teaching, graduate students and finish grants.",
+			"progress": "%d / 5 stars" % campus_stars()}
+	return {"text": str(m.text), "hint": str(m.hint),
+		"progress": milestone_progress_text(m)}
 
 
 func advance_tutorial(step: int) -> void:
@@ -910,17 +1646,29 @@ func to_dict() -> Dictionary:
 			"id": s.id, "name": s.name, "variant": s.variant, "trait": s.trait,
 			"x": s.x, "y": s.y, "skills": s.skills.duplicate(), "needs": s.needs.duplicate(),
 			"friendships": s.friendships.duplicate(),
+			"grade": s.grade, "credits": s.credits, "enrolled_day": s.enrolled_day,
+			"attended": s.attended, "classes": s.classes, "goals_done": s.goals_done,
+			"goal": s.goal.duplicate(), "goal_done": s.goal_done, "goal_wait": s.goal_wait,
+			"mentored_day": s.mentored_day,
 		})
 	var teach: Array = []
 	for t in teachers:
-		teach.append({"id": t.id, "name": t.name, "variant": t.variant})
+		teach.append({"id": t.id, "name": t.name, "variant": t.variant,
+			"specialty": t.specialty, "level": t.level, "xp": t.xp, "salary": t.salary})
 	return {
-		"version": 1,
+		"version": 2,
 		"money": money, "day": day, "clock": clock, "rep": rep,
 		"next_id": next_id, "total_earned": total_earned, "event_bonus": event_bonus,
 		"facilities": facs, "students": studs, "teachers": teach,
 		"tutorial_step": tutorial_step, "sound_on": sound_on,
 		"last_event": last_event, "log": log_entries,
+		"insight": insight, "researched": researched, "alumni": alumni,
+		"research_counts": research_counts, "contract": contract,
+		"next_contract_day": next_contract_day,
+		"legacy": legacy, "milestones_done": milestones_done,
+		"pending_choice": pending_choice, "seen_choices": seen_choices,
+		"next_choice_day": next_choice_day, "stats": stats,
+		"last_term_report": last_term_report,
 	}
 
 
@@ -938,6 +1686,20 @@ func load_dict(data: Dictionary) -> bool:
 	sound_on = bool(data.get("sound_on", true))
 	last_event = data.get("last_event", {})
 	log_entries = data.get("log", [])
+	insight = float(data.get("insight", 0.0))
+	researched = data.get("researched", [])
+	research_counts = data.get("research_counts", {})
+	alumni = int(data.get("alumni", 0))
+	legacy = int(data.get("legacy", 0))
+	milestones_done = int(data.get("milestones_done", 0))
+	pending_choice = data.get("pending_choice", {})
+	seen_choices = data.get("seen_choices", [])
+	next_choice_day = int(data.get("next_choice_day", 4))
+	contract = data.get("contract", {})
+	next_contract_day = int(data.get("next_contract_day", 3))
+	stats = data.get("stats", {"festivals": 0, "graduates": 0, "exams": 0, "sports": 0})
+	last_term_report = data.get("last_term_report", {})
+	notices.clear()
 	facilities.clear()
 	students.clear()
 	teachers.clear()
@@ -970,22 +1732,38 @@ func load_dict(data: Dictionary) -> bool:
 				"fun": float(sd.needs.fun)},
 			"friendships": sd.get("friendships", {}),
 			"bubble": "", "bubble_t": 0.0, "cooldown": 0.0, "arrived": false,
+			"grade": int(sd.get("grade", 1)), "credits": float(sd.get("credits", 0.0)),
+			"enrolled_day": int(sd.get("enrolled_day", day)),
+			"attended": int(sd.get("attended", 0)), "classes": int(sd.get("classes", 0)),
+			"goals_done": int(sd.get("goals_done", 0)),
+			"goal": sd.get("goal", {}), "goal_done": bool(sd.get("goal_done", false)),
+			"goal_wait": int(sd.get("goal_wait", 0)),
+			"mentored_day": int(sd.get("mentored_day", 0)),
 		}
+		if s.goal.is_empty():
+			_assign_goal(s)
 		students.append(s)
 	for td in data.get("teachers", []):
+		var idx := teachers.size()
+		var skills := ["academics", "athletics", "creativity", "social"]
 		teachers.append({
 			"id": int(td.id), "name": str(td.name), "variant": int(td.variant),
 			"x": 12.5, "y": 12.5, "path": [], "state": "idle", "timer": 1.0,
 			"target_facility": 0, "dir": "down", "moving": false, "anim": 0.0,
 			"speed": 1.9, "room": 0,
+			"specialty": str(td.get("specialty", skills[idx % skills.size()])),
+			"level": int(td.get("level", 1)), "xp": float(td.get("xp", 0.0)),
+			"salary": int(td.get("salary", 40 + 15 * idx)),
 		})
+	_recompute_mods()
 	return true
 
 
 func offline_earnings(seconds: float) -> Dictionary:
 	var capped := clampf(seconds, 0.0, 4.0 * 3600.0)
 	if capped < 30.0:
-		return {"money": 0, "seconds": capped}
+		return {"money": 0, "insight": 0, "seconds": capped}
 	var per_sec := 0.03 * float(students.size()) + 0.006 * float(facilities.size())
-	var amount := per_sec * capped
-	return {"money": int(amount), "seconds": capped}
+	var amount := per_sec * capped * mod("offline", 1.0) * mod("income", 1.0)
+	var knowledge := capped / 900.0 * (1.0 + mod("insight", 0.0))
+	return {"money": int(amount), "insight": int(knowledge), "seconds": capped}

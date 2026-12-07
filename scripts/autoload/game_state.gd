@@ -8,6 +8,11 @@ signal toast_requested(text: String)
 signal offline_earned(info: Dictionary)
 signal student_joined(student: Dictionary)
 signal settings_changed
+signal choice_requested(choice: Dictionary)
+signal term_ended(report: Dictionary)
+signal research_changed
+signal staff_changed
+signal world_reset
 
 const SAVE_PATH := "user://brightwood_save.json"
 const SETTINGS_PATH := "user://brightwood_settings.json"
@@ -24,6 +29,8 @@ var last_saved_unix: int = 0
 var _autosave_timer := 0.0
 var _ui_timer := 0.0
 var _seen_event_key := ""
+var _seen_choice_key := ""
+var _seen_term_key := 0
 var _sfx_player: AudioStreamPlayer
 var _sfx_cache: Dictionary = {}
 
@@ -62,6 +69,8 @@ func new_game() -> void:
 	has_save = false
 	offline_info = {}
 	_seen_event_key = ""
+	_seen_choice_key = ""
+	_seen_term_key = 0
 	last_saved_unix = int(Time.get_unix_time_from_system())
 	speed = 1
 	paused = false
@@ -85,23 +94,27 @@ func _process(delta: float) -> void:
 
 
 func _check_progress() -> void:
-	if school.tutorial_step == 0 and not school.facility_of_type("garden").is_empty():
-		school.advance_tutorial(0)
-		toast_requested.emit("Garden built! Students will relax there.")
-	elif school.tutorial_step == 1 and _has_upgraded():
-		school.advance_tutorial(1)
-		toast_requested.emit("Goal complete! Upgrades make everything better.")
-	elif school.tutorial_step == 2 and school.rep >= 18:
-		school.advance_tutorial(2)
-		toast_requested.emit("Reputation 18! New facilities unlocked.")
-	elif school.tutorial_step == 3 and school.last_event.get("type", "") == "festival":
-		school.advance_tutorial(3)
-		toast_requested.emit("The festival was a hit!")
+	# Every simulation system queues player-facing messages here.
+	while not school.notices.is_empty():
+		toast_requested.emit(str(school.notices.pop_front()))
+	if not school.pending_choice.is_empty():
+		var choice := school.pending_choice
+		var key := "%d_%s" % [school.day, str(choice.get("id", ""))]
+		if key != _seen_choice_key:
+			_seen_choice_key = key
+			paused = true
+			choice_requested.emit(choice)
+	if not school.last_term_report.is_empty():
+		var report := school.last_term_report
+		var term_key := int(report.get("key", 0))
+		if term_key != _seen_term_key:
+			_seen_term_key = term_key
+			term_ended.emit(report)
 	if not school.last_event.is_empty():
 		var ev := school.last_event
-		var key := "%s_%s" % [ev.get("day", 0), ev.get("type", "")]
-		if key != _seen_event_key:
-			_seen_event_key = key
+		var key2 := "%s_%s" % [ev.get("day", 0), ev.get("type", "")]
+		if key2 != _seen_event_key:
+			_seen_event_key = key2
 			event_started.emit(ev)
 
 
@@ -163,6 +176,67 @@ func objective() -> Dictionary:
 	return school.current_objective()
 
 
+func try_research(id: String) -> Dictionary:
+	var result := school.research(id)
+	if result.get("ok", false):
+		research_changed.emit()
+		save_now()
+	return result
+
+
+func try_research_repeatable(id: String) -> Dictionary:
+	var result := school.research_repeatable(id)
+	if result.get("ok", false):
+		research_changed.emit()
+		save_now()
+	return result
+
+
+func try_hire_teacher() -> Dictionary:
+	var result := school.hire_teacher()
+	if result.get("ok", false):
+		staff_changed.emit()
+		facilities_changed.emit()
+		save_now()
+	return result
+
+
+func try_fire_teacher(tid: int) -> Dictionary:
+	var result := school.fire_teacher(tid)
+	if result.get("ok", false):
+		staff_changed.emit()
+		facilities_changed.emit()
+		save_now()
+	return result
+
+
+func try_mentor(sid: int) -> Dictionary:
+	var result := school.mentor_student(sid)
+	if result.get("ok", false):
+		save_now()
+	return result
+
+
+func resolve_choice(index: int) -> Dictionary:
+	var result := school.resolve_choice(index)
+	if result.get("ok", false):
+		_seen_choice_key = ""
+		paused = false
+		save_now()
+	return result
+
+
+func try_prestige() -> Dictionary:
+	var result := school.prestige()
+	if result.get("ok", false):
+		_seen_term_key = 0
+		_seen_choice_key = ""
+		_seen_event_key = ""
+		world_reset.emit()
+		save_now()
+	return result
+
+
 # ------------------------------------------------------------------- persist
 func save_now() -> void:
 	if school == null:
@@ -203,14 +277,19 @@ func load_game() -> bool:
 	last_saved_unix = int(data.get("saved_unix", 0))
 	if not s.last_event.is_empty():
 		_seen_event_key = "%s_%s" % [s.last_event.get("day", 0), s.last_event.get("type", "")]
+	if not s.last_term_report.is_empty():
+		_seen_term_key = int(s.last_term_report.get("key", 0))
+	if not s.pending_choice.is_empty():
+		_seen_choice_key = "%d_%s" % [s.day, str(s.pending_choice.get("id", ""))]
 	# offline earnings, based on elapsed real time
 	if last_saved_unix > 0:
 		var elapsed := float(int(Time.get_unix_time_from_system()) - last_saved_unix)
 		if elapsed > 300.0:
 			var info := school.offline_earnings(elapsed)
-			if int(info.money) > 0:
+			if int(info.money) > 0 or int(info.get("insight", 0)) > 0:
 				school.money += float(info.money)
 				school.total_earned += float(info.money)
+				school.insight += float(info.get("insight", 0))
 				offline_info = info
 	return true
 
@@ -226,10 +305,11 @@ func award_offline(seconds: float) -> void:
 	if school == null:
 		return
 	var info := school.offline_earnings(seconds)
-	if int(info.money) <= 0:
+	if int(info.money) <= 0 and int(info.get("insight", 0)) <= 0:
 		return
 	school.money += float(info.money)
 	school.total_earned += float(info.money)
+	school.insight += float(info.get("insight", 0))
 	offline_info = info
 	save_now()
 	offline_earned.emit(info)

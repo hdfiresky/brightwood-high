@@ -32,6 +32,7 @@ func _ready() -> void:
 	hud.setup(campus)
 
 	GameState.facilities_changed.connect(_on_facilities_changed)
+	GameState.world_reset.connect(_on_world_reset)
 
 
 func _on_facilities_changed() -> void:
@@ -40,7 +41,16 @@ func _on_facilities_changed() -> void:
 	if campus.school != GameState.school:
 		campus.setup(GameState.school)
 	else:
-		campus.rebuild()
+		# Keep the current selection and views; new facilities appear on sync.
+		campus.refresh_after_change()
+
+
+func _on_world_reset() -> void:
+	if campus == null or GameState.school == null:
+		return
+	if hud:
+		hud.reset_for_world()
+	campus.setup(GameState.school)
 
 
 func _notification(what: int) -> void:
