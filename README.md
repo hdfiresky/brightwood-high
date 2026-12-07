@@ -54,8 +54,10 @@ godot --path . tests/ScreenshotTest.tscn
 
 ## Android
 
-The `Android` preset in `export_presets.cfg` targets `com.brightwood.high`
-(arm64-v8a, x86_64 for emulators) and excludes `tools/`, `tests/` and `docs/`.
+The `Android` preset targets `com.brightwood.high` with the arm64-v8a slice only
+(re-enable `architectures/x86_64` for a universal build) and excludes `tools/`,
+`tests/` and `docs/`. The release APK is 26.9 MB; the x86_64 emulator runs it
+through the ARM native bridge.
 
 ```sh
 godot --headless --path . --export-debug "Android" build/brightwood.apk
