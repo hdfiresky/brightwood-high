@@ -60,6 +60,7 @@ var _staff: StaffPanel
 var _research: ResearchPanel
 var _goals: GoalsPanel
 var _choice_ui: ChoicePanel
+var _menu_holder: VBoxContainer
 var _sheet_speed := 1
 var _modal_speed := 0
 
@@ -297,12 +298,14 @@ func _open_drawer() -> void:
 	_goal_panel.visible = false
 	_facility_panel.visible = false
 	_build_button.visible = false
+	_update_menu_visibility()
 
 
 func _close_drawer() -> void:
 	_drawer.visible = false
 	_goal_panel.visible = true
 	_build_button.visible = not _build_active
+	_update_menu_visibility()
 
 
 func _rebuild_cards() -> void:
@@ -550,6 +553,7 @@ func toast(text_value: String) -> void:
 # ------------------------------------------------------------------- menu
 func _build_menu() -> void:
 	var holder := UIKit.vbox(4)
+	_menu_holder = holder
 	holder.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	holder.offset_left = -84
 	holder.offset_right = -8
@@ -573,6 +577,14 @@ func _menu_button(parent: Control, icon_name: String, text_value: String,
 	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(callback)
 	parent.add_child(b)
+
+
+func _update_menu_visibility() -> void:
+	if _menu_holder == null:
+		return
+	# The bottom drawer spans the full width, so the right-hand menu would sit
+	# on top of its close button. Hide the menu while a bottom sheet is open.
+	_menu_holder.visible = not _drawer.visible and not _build_active
 
 
 func _build_sheets() -> void:
@@ -850,6 +862,7 @@ func reset_for_world() -> void:
 	_goal_panel.visible = true
 	_choice_ui.visible = false
 	_modal.visible = false
+	_update_menu_visibility()
 	_refresh()
 
 
@@ -953,6 +966,7 @@ func _on_build_state(active: bool) -> void:
 		_build_icon.texture = load("res://assets/ui/fac_%s.png" % campus.build_type) as Texture2D
 		_build_title.text = "%s  %s" % [str(def.name), UIKit.money(float(def.cost))]
 		_build_hint.text = "Tap the campus to position"
+	_update_menu_visibility()
 
 
 func _on_build_preview(valid: bool, message: String) -> void:
