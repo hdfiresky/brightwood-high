@@ -15,6 +15,7 @@ var _level_label: Label
 var _level_shadow: Label
 var _active := false
 var _pulse := 0.0
+var _ghost_target := 1.0
 
 static var _font: FontFile
 static var _glow_tex: Texture2D
@@ -152,6 +153,23 @@ func set_selected(on: bool) -> void:
 		_marker.visible = on
 
 
+## Area, in local space, where a walker would be drawn behind this building.
+func occlusion_rect() -> Rect2:
+	if _sprite == null or _sprite.texture == null:
+		return Rect2()
+	return Rect2(_sprite.position, Vector2(_sprite.texture.get_width(), _sprite.texture.get_height()))
+
+
+## Fade the building while someone walks behind it, so nobody disappears
+## under a roof. Restores in one step when they are clear.
+func set_ghosted(on: bool) -> void:
+	_ghost_target = 0.55 if on else 1.0
+
+
+func is_ghosted() -> bool:
+	return _ghost_target < 1.0
+
+
 func _make_marker() -> void:
 	_marker = Sprite2D.new()
 	_marker.texture = load("res://assets/ui/icon_star.png") as Texture2D
@@ -170,3 +188,5 @@ func _process(delta: float) -> void:
 		_glow.modulate.a = lerpf(_glow.modulate.a, target, delta * 4.0)
 	if _marker != null and _marker.visible:
 		_marker.position.y = (-108.0 if footprint.x >= 3 else -72.0) + sin(_pulse * 3.0) * 3.0
+	if not is_equal_approx(modulate.a, _ghost_target):
+		modulate.a = move_toward(modulate.a, _ghost_target, delta * 3.5)

@@ -194,6 +194,9 @@ func _sync_views() -> void:
 		if view == null:
 			view = FacilityView.new()
 			_ysort.add_child(view)
+			# Sort facilities before walkers so an equal y (the tiles beside a
+			# building's front corner) leaves the student drawn on top.
+			_ysort.move_child(view, 0)
 			view.setup(f)
 			view.position = IsoUtil.footprint_vertex(f.gx, f.gy, f.w, f.h)
 			_views[f.id] = view
@@ -241,6 +244,23 @@ func _sync_views() -> void:
 			if not found:
 				_student_views[key].queue_free()
 				_student_views.erase(key)
+	_update_occlusion()
+
+
+## Fade any building that a walker is currently behind, so a student never
+## disappears under a roof while walking past.
+func _update_occlusion() -> void:
+	for id in _views:
+		_views[id].set_ghosted(false)
+	for key in _student_views:
+		var sv: StudentView = _student_views[key]
+		if sv == null:
+			continue
+		for id in _views:
+			var view: FacilityView = _views[id]
+			if view.occlusion_rect().has_point(sv.position - view.position):
+				view.set_ghosted(true)
+				break
 
 
 # ---------------------------------------------------------------- selection

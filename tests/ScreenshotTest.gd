@@ -35,6 +35,19 @@ func _ready() -> void:
 			campus.select_facility(int(classroom[0].id))
 			await get_tree().create_timer(0.3).timeout
 			await _shot("game_05_facility")
+			# Occlusion: park a walker on the tile behind the classroom and
+			# require the building to fade instead of hiding them.
+			var f: Dictionary = classroom[0]
+			if not GameState.school.students.is_empty():
+				var walker: Dictionary = GameState.school.students[0]
+				walker.x = float(f.gx) + 1.5
+				walker.y = float(f.gy) - 0.5
+				walker.moving = false
+				await get_tree().create_timer(0.45).timeout
+				var fv: FacilityView = campus._views.get(int(f.id))
+				if fv:
+					print("occlusion: ghosted=%s alpha=%.2f" % [str(fv.is_ghosted()), fv.modulate.a])
+					await _shot("game_12_occlusion")
 			if hud:
 				hud._on_upgrade()
 				await get_tree().create_timer(0.3).timeout
