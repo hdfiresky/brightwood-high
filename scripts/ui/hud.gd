@@ -763,10 +763,12 @@ func _close_offline() -> void:
 
 func _open_settings() -> void:
 	var sound := "On" if GameState.sound_on else "Off"
+	var music := "On" if GameState.music_on else "Off"
 	show_modal("Settings",
-		"Brightwood High  •  autosaves every few seconds.\nSound effects: %s" % sound,
+		"Brightwood High. Autosaves every few seconds.\nSound effects: %s\nMusic: %s" % [sound, music],
 		[
 			{"text": "Sound: %s" % sound, "style": "btn_blue", "callback": _toggle_sound},
+			{"text": "Music: %s" % music, "style": "btn_blue", "callback": _toggle_music},
 			{"text": "Reset save", "style": "btn_red", "callback": _confirm_reset},
 			{"text": "Close", "style": "btn_cream", "callback": close_modal},
 		])
@@ -774,6 +776,11 @@ func _open_settings() -> void:
 
 func _toggle_sound() -> void:
 	GameState.toggle_sound()
+	_open_settings()
+
+
+func _toggle_music() -> void:
+	GameState.toggle_music()
 	_open_settings()
 
 

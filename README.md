@@ -129,6 +129,7 @@ All art is generated from code with fixed seeds:
 ```sh
 python tools/art/build_all.py     # writes assets/ and tools/art/preview/
 python tools/art/gen_sfx.py       # short 8-bit UI sounds in assets/sfx/
+python tools/art/gen_music.py     # looping campus theme in assets/music/ (needs ffmpeg)
 ```
 
 `tools/art/` contains one generator per family (`gen_characters.py`,
@@ -176,6 +177,8 @@ drift. The PNGs remain the runtime assets; edit art in `tools/art/gen_*.py`.
   Five stars unlock prestige, which keeps permanent legacy bonuses.
 * Small generated sound effects (click, coin, build, upgrade) respect the sound
   setting.
+* A generated 32-bar campus theme loops under play; sound effects and music have
+  separate settings toggles.
 * The economy is deliberately soft: there are no failure states. The first
   build/upgrade goals complete within minutes, while the research tree,
   graduation pipeline and prestige runs carry the long game.

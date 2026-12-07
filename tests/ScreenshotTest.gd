@@ -99,6 +99,16 @@ func _ready() -> void:
 			"credit": 260, "alumni": 5})
 		await get_tree().create_timer(0.3).timeout
 		await _shot("game_11_term")
+		hud2.close_modal()
+		hud2._open_settings()
+		await get_tree().create_timer(0.3).timeout
+		await _shot("game_13_settings")
+	print("music: on=%s playing=%s stream=%s" % [
+		str(GameState.music_on), str(GameState.is_music_playing()),
+		str(GameState._music_player.stream.resource_path if GameState._music_player.stream else "-")])
+	var mstream: AudioStream = GameState._music_player.stream
+	if mstream is AudioStreamOggVorbis:
+		print("music: loop=%s length=%.1fs" % [str((mstream as AudioStreamOggVorbis).loop), mstream.get_length()])
 	var school := GameState.school
 	print("day %d clock %s money %.0f rep %d students %d" % [
 		school.day, school.clock_text(), school.money, school.rep, school.students.size()])

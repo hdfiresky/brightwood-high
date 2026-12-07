@@ -16,12 +16,15 @@ signal world_reset
 
 const SAVE_PATH := "user://brightwood_save.json"
 const SETTINGS_PATH := "user://brightwood_settings.json"
+const MUSIC_PATH := "res://assets/music/campus_day.ogg"
+const MUSIC_DB := -7.0
 const AUTOSAVE_INTERVAL := 20.0
 
 var school: School
 var speed: int = 1
 var paused := false
 var sound_on := true
+var music_on := true
 var has_save := false
 var offline_info: Dictionary = {}
 var last_saved_unix: int = 0
@@ -33,6 +36,8 @@ var _seen_choice_key := ""
 var _seen_term_key := 0
 var _sfx_player: AudioStreamPlayer
 var _sfx_cache: Dictionary = {}
+var _music_player: AudioStreamPlayer
+var _music_tween: Tween
 
 
 func _ready() -> void:
@@ -41,10 +46,68 @@ func _ready() -> void:
 	_sfx_player.bus = "Master"
 	_sfx_player.volume_db = -6.0
 	add_child(_sfx_player)
+	_music_player = AudioStreamPlayer.new()
+	_music_player.bus = "Master"
+	_music_player.volume_db = -40.0
+	_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_music_player)
 	load_settings()
 	if not load_game():
 		new_game()
 	state_ready.emit()
+	_start_music()
+
+
+## The campus theme, looped forever. Fades in on start so it never cuts in.
+func _start_music() -> void:
+	if _music_player == null:
+		return
+	# Headless runs (tests, exports) have no audio device; skip the loop so it
+	# does not hold the decoded stream open at exit.
+	if AudioServer.get_driver_name().to_lower() == "dummy":
+		return
+	if not music_on:
+		_stop_music(true)
+		return
+	if _music_player.playing:
+		_fade_music(MUSIC_DB, 0.8)
+		return
+	if _music_player.stream == null:
+		if not ResourceLoader.exists(MUSIC_PATH):
+			return
+		var stream: AudioStream = load(MUSIC_PATH)
+		if stream is AudioStreamOggVorbis:
+			(stream as AudioStreamOggVorbis).loop = true
+		elif stream is AudioStreamWAV:
+			(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+		_music_player.stream = stream
+	_music_player.volume_db = -40.0
+	_music_player.play()
+	_fade_music(MUSIC_DB, 2.5)
+
+
+func _stop_music(instant: bool = false) -> void:
+	if _music_player == null:
+		return
+	if instant:
+		if _music_tween != null and _music_tween.is_valid():
+			_music_tween.kill()
+		_music_player.stop()
+		return
+	var tw := _fade_music(-40.0, 0.6)
+	tw.tween_callback(_music_player.stop)
+
+
+func _fade_music(db: float, seconds: float) -> Tween:
+	if _music_tween != null and _music_tween.is_valid():
+		_music_tween.kill()
+	_music_tween = create_tween()
+	_music_tween.tween_property(_music_player, "volume_db", db, seconds)
+	return _music_tween
+
+
+func is_music_playing() -> bool:
+	return _music_player != null and _music_player.playing
 
 
 ## Play a short generated effect by name (click, select, coin, build, upgrade,
@@ -320,6 +383,21 @@ func _notification(what: int) -> void:
 			or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if school != null:
 			save_now()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
+		if _music_tween != null and _music_tween.is_valid():
+			_music_tween.kill()
+		if _music_player != null:
+			_music_player.stop()
+			_music_player.stream = null
+
+
+func _exit_tree() -> void:
+	# Release the decoded music before the resource cache is checked at exit.
+	if _music_player != null:
+		_music_player.stop()
+		_music_player.stream = null
+		_music_player.free()
+		_music_player = null
 
 
 func load_settings() -> void:
@@ -332,13 +410,14 @@ func load_settings() -> void:
 	f.close()
 	if typeof(parsed) == TYPE_DICTIONARY:
 		sound_on = bool(parsed.get("sound_on", true))
+		music_on = bool(parsed.get("music_on", true))
 
 
 func save_settings() -> void:
 	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"sound_on": sound_on}))
+	f.store_string(JSON.stringify({"sound_on": sound_on, "music_on": music_on}))
 	f.close()
 
 
@@ -346,3 +425,13 @@ func toggle_sound() -> void:
 	sound_on = not sound_on
 	save_settings()
 	settings_changed.emit()
+
+
+func toggle_music() -> void:
+	music_on = not music_on
+	save_settings()
+	settings_changed.emit()
+	if music_on:
+		_start_music()
+	else:
+		_stop_music()
