@@ -8,3 +8,8 @@ godot_test.log
 
 # Generated art previews / contact sheets
 tools/art/preview/
+
+# Python bytecode from the art generators
+__pycache__/
+*.pyc
+

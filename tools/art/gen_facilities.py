@@ -79,7 +79,6 @@ def brick_walls(img, iso, z0, z1, base=BRICK, dark=BRICK_D, course=5):
                 x += 0.5
             z += course
             row += 1
-    iso.walls(img, z0, z1, (0, 0, 0, 0), (0, 0, 0, 0))
 
 
 def plank_walls(img, iso, z0, z1, base=WOOD):
@@ -232,10 +231,13 @@ def laboratory():
     for i in range(3):
         px(img, round(x) - 1 + i, round(y) - 1, (120, 136, 140, 255))
     iso.chimney(img, 0.5, 0.7, H + 3, h=13, c=(184, 192, 194, 255))
-    # bubbles above chimney
-    for (bx, by, r) in ((-2, -8, 2), (2, -12, 1), (5, -7, 1)):
-        px(img, round(iso.p(0.5, 0.7, H + 16)[0]) + bx, round(iso.p(0.5, 0.7, H + 16)[1]) + by,
-           (170, 236, 220, 255))
+    # bubbles drifting off the flue: 2x2 clusters so they read at 1x and stay
+    # connected. Placed in the open sky right of the stack, clear of the cap.
+    bx, by = iso.p(0.5, 0.7, H + 16)
+    for ox, oy in ((12, -2), (16, -4), (20, -6)):
+        for dx in (0, 1):
+            for dy in (0, 1):
+                px(img, round(bx) + ox + dx, round(by) + oy + dy, (170, 236, 220, 255))
     return img
 
 
@@ -253,12 +255,15 @@ def cafeteria():
     iso.sign(img, 1.4, 3, 26, w=0.65, h=8, board=(120, 66, 44, 255), icon_pixels=icon_fork())
     iso.gable_roof(img, H, 13, ROOF_ORANGE, (248, 236, 212, 255))
     iso.chimney(img, 2.35, 1.0, H + 4, h=16, c=(176, 104, 78, 255))
-    # steam puffs
-    sx, sy = iso.p(2.35 + 0.18, 1.0 + 0.18, H + 22)
+    # steam puffs: hard-edged (fully opaque) so the sprite keeps 0/255 alpha
+    # like every other facility; the single remaining soft fill is the shadow.
+    # Anchored on the flue itself: the stack's cap is centred at base + (5, -h).
+    cbx, cby = iso.p(2.35, 1.0, H + 4)
+    sx, sy = round(cbx) + 5, round(cby) - 16 - 7
     for (ox, oy, w) in ((0, 0, 4), (2, -4, 3), (-1, -8, 3)):
         iso.poly([(sx + ox - w, sy + oy), (sx + ox, sy + oy - w + 1),
                   (sx + ox + w, sy + oy), (sx + ox, sy + oy + w - 1)],
-                 (244, 246, 250, 220), img)
+                 (244, 246, 250, 255), img)
     # outdoor bench and table
     tx, ty = iso.p(0.35, 2.45, 3)
     iso.poly([(tx, ty), (tx + 12, ty + 6), (tx + 12, ty + 9), (tx, ty + 3)], (232, 226, 210, 255), img)
@@ -295,7 +300,10 @@ def gym():
     for i in range(2):
         px(img, round(sx) - 3 + i * 6, round(sy), (255, 200, 80, 255))
         px(img, round(sx) - 2 + i * 6, round(sy), (255, 200, 80, 255))
-    iso.flag(img, 0.2, 0.2, H, pole_h=16, cloth=(226, 82, 72, 255))
+    # flag planted near the top right of the roof: the cloth needs ~12px of sky,
+    # which only exists beside the ridge apex, and this keeps it clear of the
+    # scoreboard on the left half.
+    iso.flag(img, 1.3, 0.2, H, pole_h=16, cloth=(226, 82, 72, 255))
     return img
 
 

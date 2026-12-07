@@ -20,8 +20,10 @@ WHITE = hexc("#FFFFFF")
 
 
 def chamfer_rect(img, x, y, w, h, cut, fill):
-    poly(img, [(x + cut, y), (x + w - cut, y), (x + w, y + cut), (x + w, y + h - cut),
-               (x + w - cut, y + h), (x + cut, y + h), (x, y + h - cut), (x, y + cut)], fill)
+    """Filled rect with cut corners; far edge inclusive, matching rect()."""
+    x1, y1 = x + w - 1, y + h - 1
+    poly(img, [(x + cut, y), (x1 - cut, y), (x1, y + cut), (x1, y1 - cut),
+               (x1 - cut, y1), (x + cut, y1), (x, y1 - cut), (x, y + cut)], fill)
 
 
 def panel(name, fill, border, shade, accent=None):
@@ -484,8 +486,10 @@ def bubble():
     img = new(20, 18)
     chamfer_rect(img, 1, 1, 18, 13, 3, INK)
     chamfer_rect(img, 2, 2, 16, 11, 2, CREAM)
-    poly(img, [(7, 14), (12, 14), (8, 18)], INK)
-    poly(img, [(8, 13), (11, 13), (8, 16)], CREAM)
+    # tail: base on the body's bottom border, tapering to a 1 px point with a
+    # pixel of air below it so nothing is cut off by the canvas edge
+    poly(img, [(7, 13), (12, 13), (9, 16)], INK)
+    poly(img, [(8, 12), (11, 12), (9, 15)], CREAM)
     return img
 
 

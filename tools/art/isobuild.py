@@ -237,19 +237,21 @@ class Iso:
             self.poly([a, b, (b[0], b[1] + 2), (a[0], a[1] + 2)], c1, img)
 
     def chimney(self, img, gx, gy, z, w=0.4, h=12, c=(168, 88, 68, 255)):
+        """A stack standing on (gx, gy, z), extruded upward by h screen pixels.
+
+        Screen y grows downward, so the shaft runs from the base plane up to
+        base_y - h and the cap/flue close the stack at the top. Light stays
+        upper-left: the u-face keeps the body colour, the v-face is shaded.
+        """
         base = self.p(gx, gy, z)
-        top = self.p(gx, gy, z + h)
-        self.poly([(base[0], base[1]), (base[0] + 6, base[1] + 3),
-                   (base[0] + 6, base[1] + 3 + h), (base[0], base[1] + h)],
-                  c, img)
-        self.poly([(base[0] + 6, base[1] + 3), (base[0] + 10, base[1]),
-                   (base[0] + 10, base[1] + h), (base[0] + 6, base[1] + 3 + h)],
-                  darken(c, 0.22), img)
-        self.poly([(base[0], base[1] + h), (base[0] + 6, base[1] + 3 + h),
-                   (base[0] + 10, base[1] + h), (base[0] + 4, base[1] - 3 + h)],
+        bx, by = base[0], base[1] - h
+        self.poly([(bx, by), (bx + 6, by + 3),
+                   (bx + 6, by + 3 + h), (bx, by + h)], c, img)
+        self.poly([(bx + 6, by + 3), (bx + 10, by),
+                   (bx + 10, by + h), (bx + 6, by + 3 + h)], darken(c, 0.22), img)
+        self.poly([(bx, by), (bx + 6, by + 3), (bx + 10, by), (bx + 4, by - 3)],
                   darken(c, 0.08), img)
-        self.poly([(base[0] + 2, base[1] - 3 + h), (base[0] + 6, base[1] - 5 + h),
-                   (base[0] + 8, base[1] - 3 + h), (base[0] + 4, base[1] - 1 + h)],
+        self.poly([(bx + 2, by), (bx + 6, by - 2), (bx + 8, by), (bx + 4, by + 2)],
                   (60, 48, 46, 255), img)
 
     def sign(self, img, gx, gy, z, w=0.9, h=8, facing_u=True,

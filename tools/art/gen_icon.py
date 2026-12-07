@@ -45,6 +45,27 @@ def _ellipse(img: Image.Image, cx: int, cy: int, rx: int, ry: int, c) -> None:
                 px(img, x, y, c)
 
 
+def _shade_ellipse(img: Image.Image, cx: int, cy: int, rx: int, ry: int, tint,
+                   strength: float = 45 / 255.0) -> None:
+    """Darken what is already under an ellipse, keeping the result fully opaque.
+
+    A translucent fill would punch a see-through hole in the launcher icon, so
+    the tint is mixed into the pixel that is already there instead.
+    """
+    for y in range(cy - ry, cy + ry + 1):
+        for x in range(cx - rx, cx + rx + 1):
+            dx = (x - cx) / max(rx, 1)
+            dy = (y - cy) / max(ry, 1)
+            if dx * dx + dy * dy > 1.0:
+                continue
+            if not (0 <= x < img.width and 0 <= y < img.height):
+                continue
+            under = img.getpixel((x, y))
+            if under[3] == 0:
+                continue
+            px(img, x, y, mix(under, tint, strength))
+
+
 def _poly(img: Image.Image, points, c) -> None:
     from PIL import ImageDraw
     ImageDraw.Draw(img).polygon(points, fill=c)
@@ -56,9 +77,9 @@ def _tree(img: Image.Image, x: int, y: int, h: int) -> None:
     _ellipse(img, x, y - h + 2, 3, 3, TREE_LIGHT)
 
 
-def _building(img: Image.Image, ox: int = 0, oy: int = 0) -> None:
+def _building(img: Image.Image, ox: int = 0, oy: int = 0, props: bool = True) -> None:
     # shadow
-    _ellipse(img, ox + 32, oy + 48, 19, 3, (20, 40, 20, 45))
+    _shade_ellipse(img, ox + 32, oy + 48, 19, 3, (20, 40, 20, 255))
     # walls
     rect(img, ox + 18, oy + 30, 28, 16, CREAM)
     rect(img, ox + 32, oy + 30, 14, 16, CREAM_SHADE)
@@ -95,12 +116,13 @@ def _building(img: Image.Image, ox: int = 0, oy: int = 0) -> None:
     rect(img, ox + 32, oy + 8, 1, 8, OUTLINE)
     _poly(img, [(ox + 33, oy + 8), (ox + 41, oy + 11), (ox + 33, oy + 14)], GOLD)
     px(img, ox + 34, oy + 10, GOLD_LIGHT)
-    # little tree left
-    _tree(img, ox + 7, oy + 47, 10)
-    # flower bed right
-    _ellipse(img, ox + 52, oy + 46, 3, 2, TREE)
-    px(img, ox + 51, oy + 45, GOLD)
-    px(img, ox + 53, oy + 46, hexc("#E67BA0"))
+    # little tree left and flower bed right: scene dressing for the square icon,
+    # left out of the adaptive foreground because they fall outside the safe zone
+    if props:
+        _tree(img, ox + 7, oy + 47, 10)
+        _ellipse(img, ox + 52, oy + 46, 3, 2, TREE)
+        px(img, ox + 51, oy + 45, GOLD)
+        px(img, ox + 53, oy + 46, hexc("#E67BA0"))
 
 
 def _scene(size: int = 64) -> Image.Image:
@@ -132,15 +154,13 @@ def _scene(size: int = 64) -> Image.Image:
 
 
 def _background(size: int = 72) -> Image.Image:
+    # A plain field: a single vertical sky-to-grass gradient, no pattern, so
+    # nothing shows through behind the adaptive foreground.
     img = new(size, size)
     for y in range(size):
         t = y / float(size - 1)
         c = mix(SKY_TOP, GRASS, min(1.0, t * 1.25))
         rect(img, 0, y, size, 1, c)
-    # soft dots for texture
-    for y in range(4, size, 8):
-        for x in range(4, size, 8):
-            px(img, x, y, lighten(SKY_TOP, 0.18))
     return img
 
 
@@ -150,7 +170,7 @@ def build() -> None:
     scene.resize((512, 512), Image.NEAREST).save(os.path.join(ASSETS, "icon_512.png"))
     # Adaptive foreground: building only, transparent, inside the safe zone.
     fg64 = new(64, 64)
-    _building(fg64)
+    _building(fg64, props=False)
     bbox = fg64.getbbox()
     fg = new(72, 72)
     if bbox:

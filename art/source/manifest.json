@@ -1,0 +1,1129 @@
+{
+  "files": [
+    {
+      "source": [
+        "assets\\chars\\student_00.png"
+      ],
+      "aseprite": "art\\source\\chars\\student_00.aseprite",
+      "width": 64,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\student_01.png"
+      ],
+      "aseprite": "art\\source\\chars\\student_01.aseprite",
+      "width": 64,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\student_02.png"
+      ],
+      "aseprite": "art\\source\\chars\\student_02.aseprite",
+      "width": 64,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\student_03.png"
+      ],
+      "aseprite": "art\\source\\chars\\student_03.aseprite",
+      "width": 64,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\student_04.png"
+      ],
+      "aseprite": "art\\source\\chars\\student_04.aseprite",
+      "width": 64,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\student_05.png"
+      ],
+      "aseprite": "art\\source\\chars\\student_05.aseprite",
+      "width": 64,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\student_06.png"
+      ],
+      "aseprite": "art\\source\\chars\\student_06.aseprite",
+      "width": 64,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\student_07.png"
+      ],
+      "aseprite": "art\\source\\chars\\student_07.aseprite",
+      "width": 64,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\student_08.png"
+      ],
+      "aseprite": "art\\source\\chars\\student_08.aseprite",
+      "width": 64,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\student_09.png"
+      ],
+      "aseprite": "art\\source\\chars\\student_09.aseprite",
+      "width": 64,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\teacher_00.png"
+      ],
+      "aseprite": "art\\source\\chars\\teacher_00.aseprite",
+      "width": 72,
+      "height": 112,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\teacher_01.png"
+      ],
+      "aseprite": "art\\source\\chars\\teacher_01.aseprite",
+      "width": 72,
+      "height": 112,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\chars\\teacher_02.png"
+      ],
+      "aseprite": "art\\source\\chars\\teacher_02.aseprite",
+      "width": 72,
+      "height": 112,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\facilities\\cafeteria.png"
+      ],
+      "aseprite": "art\\source\\facilities\\cafeteria.aseprite",
+      "width": 128,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\facilities\\classroom.png"
+      ],
+      "aseprite": "art\\source\\facilities\\classroom.aseprite",
+      "width": 128,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\facilities\\clubroom.png"
+      ],
+      "aseprite": "art\\source\\facilities\\clubroom.aseprite",
+      "width": 64,
+      "height": 64,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\facilities\\construction_large.png"
+      ],
+      "aseprite": "art\\source\\facilities\\construction_large.aseprite",
+      "width": 128,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\facilities\\construction_small.png"
+      ],
+      "aseprite": "art\\source\\facilities\\construction_small.aseprite",
+      "width": 64,
+      "height": 64,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\facilities\\garden.png"
+      ],
+      "aseprite": "art\\source\\facilities\\garden.aseprite",
+      "width": 64,
+      "height": 64,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\facilities\\gym.png"
+      ],
+      "aseprite": "art\\source\\facilities\\gym.aseprite",
+      "width": 128,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\facilities\\laboratory.png"
+      ],
+      "aseprite": "art\\source\\facilities\\laboratory.aseprite",
+      "width": 128,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\facilities\\library.png"
+      ],
+      "aseprite": "art\\source\\facilities\\library.aseprite",
+      "width": 128,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\facilities\\office.png"
+      ],
+      "aseprite": "art\\source\\facilities\\office.aseprite",
+      "width": 64,
+      "height": 64,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\facilities\\playground.png"
+      ],
+      "aseprite": "art\\source\\facilities\\playground.aseprite",
+      "width": 128,
+      "height": 96,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\fonts\\font.png"
+      ],
+      "aseprite": "art\\source\\fonts\\font.aseprite",
+      "width": 96,
+      "height": 70,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\fonts\\font2x.png"
+      ],
+      "aseprite": "art\\source\\fonts\\font2x.aseprite",
+      "width": 192,
+      "height": 140,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\fx\\apple_0.png",
+        "assets\\fx\\apple_1.png",
+        "assets\\fx\\apple_2.png",
+        "assets\\fx\\apple_3.png"
+      ],
+      "aseprite": "art\\source\\fx\\apple.aseprite",
+      "width": 14,
+      "height": 14,
+      "frames": 4
+    },
+    {
+      "source": [
+        "assets\\fx\\ball_0.png",
+        "assets\\fx\\ball_1.png",
+        "assets\\fx\\ball_2.png",
+        "assets\\fx\\ball_3.png"
+      ],
+      "aseprite": "art\\source\\fx\\ball.aseprite",
+      "width": 14,
+      "height": 14,
+      "frames": 4
+    },
+    {
+      "source": [
+        "assets\\fx\\book_0.png",
+        "assets\\fx\\book_1.png",
+        "assets\\fx\\book_2.png",
+        "assets\\fx\\book_3.png"
+      ],
+      "aseprite": "art\\source\\fx\\book.aseprite",
+      "width": 14,
+      "height": 14,
+      "frames": 4
+    },
+    {
+      "source": [
+        "assets\\fx\\confetti_0.png",
+        "assets\\fx\\confetti_1.png",
+        "assets\\fx\\confetti_2.png",
+        "assets\\fx\\confetti_3.png"
+      ],
+      "aseprite": "art\\source\\fx\\confetti.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 4
+    },
+    {
+      "source": [
+        "assets\\fx\\heart_0.png",
+        "assets\\fx\\heart_1.png",
+        "assets\\fx\\heart_2.png",
+        "assets\\fx\\heart_3.png"
+      ],
+      "aseprite": "art\\source\\fx\\heart.aseprite",
+      "width": 14,
+      "height": 14,
+      "frames": 4
+    },
+    {
+      "source": [
+        "assets\\fx\\note_0.png",
+        "assets\\fx\\note_1.png",
+        "assets\\fx\\note_2.png",
+        "assets\\fx\\note_3.png"
+      ],
+      "aseprite": "art\\source\\fx\\note.aseprite",
+      "width": 14,
+      "height": 14,
+      "frames": 4
+    },
+    {
+      "source": [
+        "assets\\fx\\smoke_0.png",
+        "assets\\fx\\smoke_1.png",
+        "assets\\fx\\smoke_2.png",
+        "assets\\fx\\smoke_3.png"
+      ],
+      "aseprite": "art\\source\\fx\\smoke.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 4
+    },
+    {
+      "source": [
+        "assets\\fx\\sparkle_0.png",
+        "assets\\fx\\sparkle_1.png",
+        "assets\\fx\\sparkle_2.png",
+        "assets\\fx\\sparkle_3.png"
+      ],
+      "aseprite": "art\\source\\fx\\sparkle.aseprite",
+      "width": 14,
+      "height": 14,
+      "frames": 4
+    },
+    {
+      "source": [
+        "assets\\fx\\zzz_0.png",
+        "assets\\fx\\zzz_1.png",
+        "assets\\fx\\zzz_2.png",
+        "assets\\fx\\zzz_3.png"
+      ],
+      "aseprite": "art\\source\\fx\\zzz.aseprite",
+      "width": 14,
+      "height": 14,
+      "frames": 4
+    },
+    {
+      "source": [
+        "assets\\icon_192.png"
+      ],
+      "aseprite": "art\\source\\icon_192.aseprite",
+      "width": 192,
+      "height": 192,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\icon_512.png"
+      ],
+      "aseprite": "art\\source\\icon_512.aseprite",
+      "width": 512,
+      "height": 512,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\icon_background_432.png"
+      ],
+      "aseprite": "art\\source\\icon_background_432.aseprite",
+      "width": 432,
+      "height": 432,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\icon_foreground_432.png"
+      ],
+      "aseprite": "art\\source\\icon_foreground_432.aseprite",
+      "width": 432,
+      "height": 432,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\bench.png"
+      ],
+      "aseprite": "art\\source\\props\\bench.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\bike_rack.png"
+      ],
+      "aseprite": "art\\source\\props\\bike_rack.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\bush.png"
+      ],
+      "aseprite": "art\\source\\props\\bush.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\bush_flowers.png"
+      ],
+      "aseprite": "art\\source\\props\\bush_flowers.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\flower_bed.png"
+      ],
+      "aseprite": "art\\source\\props\\flower_bed.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\fountain.png"
+      ],
+      "aseprite": "art\\source\\props\\fountain.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\gate.png"
+      ],
+      "aseprite": "art\\source\\props\\gate.aseprite",
+      "width": 64,
+      "height": 64,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\lamp.png"
+      ],
+      "aseprite": "art\\source\\props\\lamp.aseprite",
+      "width": 32,
+      "height": 44,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\notice_board.png"
+      ],
+      "aseprite": "art\\source\\props\\notice_board.aseprite",
+      "width": 32,
+      "height": 34,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\picnic.png"
+      ],
+      "aseprite": "art\\source\\props\\picnic.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\statue.png"
+      ],
+      "aseprite": "art\\source\\props\\statue.aseprite",
+      "width": 32,
+      "height": 52,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\trash.png"
+      ],
+      "aseprite": "art\\source\\props\\trash.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\tree_blossom.png"
+      ],
+      "aseprite": "art\\source\\props\\tree_blossom.aseprite",
+      "width": 32,
+      "height": 48,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\tree_oak.png"
+      ],
+      "aseprite": "art\\source\\props\\tree_oak.aseprite",
+      "width": 32,
+      "height": 48,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\tree_pine.png"
+      ],
+      "aseprite": "art\\source\\props\\tree_pine.aseprite",
+      "width": 32,
+      "height": 48,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\props\\vending.png"
+      ],
+      "aseprite": "art\\source\\props\\vending.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\decal_flower_patch.png"
+      ],
+      "aseprite": "art\\source\\tiles\\decal_flower_patch.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\decal_leaves.png"
+      ],
+      "aseprite": "art\\source\\tiles\\decal_leaves.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\grass_0.png"
+      ],
+      "aseprite": "art\\source\\tiles\\grass_0.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\grass_1.png"
+      ],
+      "aseprite": "art\\source\\tiles\\grass_1.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\grass_2.png"
+      ],
+      "aseprite": "art\\source\\tiles\\grass_2.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\grass_3.png"
+      ],
+      "aseprite": "art\\source\\tiles\\grass_3.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\path_0.png"
+      ],
+      "aseprite": "art\\source\\tiles\\path_0.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\path_1.png"
+      ],
+      "aseprite": "art\\source\\tiles\\path_1.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\path_2.png"
+      ],
+      "aseprite": "art\\source\\tiles\\path_2.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\plaza.png"
+      ],
+      "aseprite": "art\\source\\tiles\\plaza.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\soil_0.png"
+      ],
+      "aseprite": "art\\source\\tiles\\soil_0.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\soil_1.png"
+      ],
+      "aseprite": "art\\source\\tiles\\soil_1.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\soil_2.png"
+      ],
+      "aseprite": "art\\source\\tiles\\soil_2.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\water_0.png"
+      ],
+      "aseprite": "art\\source\\tiles\\water_0.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\water_1.png"
+      ],
+      "aseprite": "art\\source\\tiles\\water_1.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\water_2.png"
+      ],
+      "aseprite": "art\\source\\tiles\\water_2.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\tiles\\water_3.png"
+      ],
+      "aseprite": "art\\source\\tiles\\water_3.aseprite",
+      "width": 32,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\badge_star.png"
+      ],
+      "aseprite": "art\\source\\ui\\badge_star.aseprite",
+      "width": 12,
+      "height": 12,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\btn_blue.png"
+      ],
+      "aseprite": "art\\source\\ui\\btn_blue.aseprite",
+      "width": 32,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\btn_cream.png"
+      ],
+      "aseprite": "art\\source\\ui\\btn_cream.aseprite",
+      "width": 32,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\btn_gold.png"
+      ],
+      "aseprite": "art\\source\\ui\\btn_gold.aseprite",
+      "width": 32,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\btn_green.png"
+      ],
+      "aseprite": "art\\source\\ui\\btn_green.aseprite",
+      "width": 32,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\btn_red.png"
+      ],
+      "aseprite": "art\\source\\ui\\btn_red.aseprite",
+      "width": 32,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\bubble.png"
+      ],
+      "aseprite": "art\\source\\ui\\bubble.aseprite",
+      "width": 20,
+      "height": 18,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\fac_cafeteria.png"
+      ],
+      "aseprite": "art\\source\\ui\\fac_cafeteria.aseprite",
+      "width": 16,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\fac_classroom.png"
+      ],
+      "aseprite": "art\\source\\ui\\fac_classroom.aseprite",
+      "width": 16,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\fac_clubroom.png"
+      ],
+      "aseprite": "art\\source\\ui\\fac_clubroom.aseprite",
+      "width": 16,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\fac_garden.png"
+      ],
+      "aseprite": "art\\source\\ui\\fac_garden.aseprite",
+      "width": 16,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\fac_gym.png"
+      ],
+      "aseprite": "art\\source\\ui\\fac_gym.aseprite",
+      "width": 16,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\fac_laboratory.png"
+      ],
+      "aseprite": "art\\source\\ui\\fac_laboratory.aseprite",
+      "width": 16,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\fac_library.png"
+      ],
+      "aseprite": "art\\source\\ui\\fac_library.aseprite",
+      "width": 16,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\fac_office.png"
+      ],
+      "aseprite": "art\\source\\ui\\fac_office.aseprite",
+      "width": 16,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\fac_playground.png"
+      ],
+      "aseprite": "art\\source\\ui\\fac_playground.aseprite",
+      "width": 16,
+      "height": 16,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_ball.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_ball.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_bed.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_bed.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_bolt.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_bolt.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_book.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_book.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_calendar.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_calendar.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_cap.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_cap.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_check.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_check.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_clock.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_clock.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_close.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_close.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_coin.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_coin.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_ff.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_ff.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_flask.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_flask.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_flower.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_flower.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_fork.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_fork.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_hammer.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_hammer.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_heart.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_heart.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_medal.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_medal.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_note.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_note.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_pause.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_pause.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_people.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_people.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_play.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_play.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_plus.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_plus.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_school.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_school.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_settings.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_settings.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_speed.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_speed.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_star.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_star.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_trash.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_trash.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_trophy.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_trophy.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\icon_up.png"
+      ],
+      "aseprite": "art\\source\\ui\\icon_up.aseprite",
+      "width": 24,
+      "height": 24,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\panel_blue.png"
+      ],
+      "aseprite": "art\\source\\ui\\panel_blue.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\panel_cream.png"
+      ],
+      "aseprite": "art\\source\\ui\\panel_cream.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\panel_dark.png"
+      ],
+      "aseprite": "art\\source\\ui\\panel_dark.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    },
+    {
+      "source": [
+        "assets\\ui\\panel_gold.png"
+      ],
+      "aseprite": "art\\source\\ui\\panel_gold.aseprite",
+      "width": 32,
+      "height": 32,
+      "frames": 1
+    }
+  ],
+  "issues": {
+    "orphan_pixels:warn": {
+      "count": 1,
+      "files": [
+        "assets\\fonts\\font.png"
+      ]
+    }
+  },
+  "count": 121
+}

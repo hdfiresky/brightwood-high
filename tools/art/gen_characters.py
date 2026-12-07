@@ -72,8 +72,24 @@ def draw_student(seed, hair_style="short", skin=0, hair=0, shirt=0, bottom=0,
                 if direction == "right":
                     img.alpha_composite(tmp.transpose(Image.FLIP_LEFT_RIGHT), (0, 0))
             img = outline(img, LINE)
+            _top_keyline(img)
             sheet.alpha_composite(img, (frame * 16, row * 24))
     return sheet
+
+
+def _top_keyline(img):
+    """Keep the keyline unbroken where a hairstyle reaches the top of the frame.
+
+    outline() can only paint inside the canvas, so a style that fills the top
+    row (a bun, raised spikes) would otherwise run to the frame edge without a
+    keyline. Painting that row with the one outline colour is what an unclipped
+    outline would have produced there.
+    """
+    p = img.load()
+    for x in range(img.width):
+        c = p[x, 0]
+        if c[3] and c != LINE:
+            p[x, 0] = LINE
 
 
 # --------------------------------------------------------------------- body
@@ -152,13 +168,15 @@ def _body_front(img, f, bob, P, front=True):
 def _profile(img, f, bob, P):
     sk, sk_sh, hc, hc_sh, hc_hi = P["sk"], P["sk_sh"], P["hc"], P["hc_sh"], P["hc_hi"]
     sc, sc_sh, bt, bt_sh, sho, ac = P["sc"], P["sc_sh"], P["bt"], P["bt_sh"], P["sho"], P["ac"]
-    # stride phase: back leg / front leg x offsets
-    phase = [(0, 0), (2, -2), (0, 0), (-2, 2)][f]
-    for i, xo in enumerate((phase[1], phase[0])):
-        x = (6 + xo) if i == 1 else (9 + xo)
-        col = bt if i == 1 else bt_sh
-        y_bot = 21 - (1 if (f in (1, 3) and i == 1) else 0)
-        for y in range(19 + bob - (1 if (f in (1, 3) and i == 1) else 0), y_bot + 1):
+    # Stride: contact frames plant the near leg forward (f0) or back (f2); the
+    # passing frames tuck both legs under the body and lift the swinging foot.
+    # (near leg x, far leg x, index of the foot that leaves the ground)
+    stride = [(5, 10, None), (7, 9, 1), (10, 5, None), (8, 6, 0)][f]
+    for i, x in enumerate((stride[1], stride[0])):
+        lifted = i == stride[2]
+        col = bt_sh if i == 0 else bt
+        y_bot = 21 - (1 if lifted else 0)
+        for y in range(19 + bob - (1 if lifted else 0), y_bot + 1):
             px(img, x, y, col)
             px(img, x + 1, y, col)
         _shoes(img, x, y_bot + 1, sho)
@@ -424,6 +442,7 @@ def draw_teacher(seed, skin=0, hair=0, suit=0, accent=0, glasses=True):
                 if d == "right":
                     img.alpha_composite(tmp.transpose(Image.FLIP_LEFT_RIGHT), (0, 0))
             img = outline(img, LINE)
+            _top_keyline(img)
             sheet.alpha_composite(img, (f * 18, row * 28))
     return sheet
 
@@ -541,9 +560,10 @@ def _teacher_profile(img, f, bob, P):
     sk, sk_sh, hc, hc_sh, hc_hi, sj, sj_sh, ac = (P["sk"], P["sk_sh"], P["hc"],
                                                   P["hc_sh"], P["hc_hi"], P["sj"],
                                                   P["sj_sh"], P["ac"])
-    phase = [(0, 0), (2, -2), (0, 0), (-2, 2)][f]
-    for i, xo in enumerate((phase[1], phase[0])):
-        x = (6 + xo) if i == 1 else (10 + xo)
+    # Same stride as the students: contact frames split the legs, the passing
+    # frames bring them under the jacket.
+    stride = [(6, 11), (8, 10), (11, 6), (9, 7)][f]
+    for i, x in enumerate((stride[1], stride[0])):
         col = sj_sh if i == 0 else darken(sj, 0.05)
         for y in range(20 + bob, 26):
             px(img, x, y, col)

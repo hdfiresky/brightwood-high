@@ -99,6 +99,7 @@ assets/            generated PNGs + Godot import files
   facilities/      9 buildings + construction frames
   props/  tiles/  fx/  ui/  fonts/
   icon_*.png       launcher icon and Android adaptive layers
+art/source/        editable .aseprite copy of every shipped PNG
 docs/              conventions, screenshots
 scenes/main.tscn   entry scene (Node2D + main.gd)
 scripts/
@@ -135,6 +136,20 @@ python tools/art/gen_sfx.py       # short 8-bit UI sounds in assets/sfx/
 `gen_sfx.py`, ...) plus a contact sheet for review. Re-running produces
 identical bytes. See [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) for the
 isometric grid, anchors and lighting rules.
+
+Every shipped PNG also has an editable Aseprite source at `art/source/`, written
+by a pure-Python `.aseprite` encoder (no Aseprite install needed). Sizes are
+pixel-identical to the PNGs; the four-frame effects are single files with a tag.
+
+```sh
+python tools/art/export_aseprite.py           # PNG -> art/source/*.aseprite
+python tools/art/export_aseprite.py --check   # artkit validation report
+python tools/art/export_aseprite.py --verify  # prove .aseprite matches PNGs
+python tools/art/qa_pack.py                   # per-family audit sheets in tools/art/preview/qa
+```
+
+`build_all.py` refreshes `art/source/` as its last step, so the sources never
+drift. The PNGs remain the runtime assets; edit art in `tools/art/gen_*.py`.
 
 ## Simulation notes
 

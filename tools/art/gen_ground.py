@@ -39,6 +39,21 @@ def masked_base(seed: int, colors, dark_edge=None, noise_scale=3.2, amount=0.85)
     return img, m
 
 
+def clip_to_mask(img: Image.Image, mask) -> Image.Image:
+    """Drop pixels that fall outside the tile diamond.
+
+    A stray pixel in the transparent corner is painted onto a neighbouring tile
+    when the ground is baked, so it repeats as a speck at every tile join.
+    """
+    m = mask.load()
+    p = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            if m[x, y] == 0 and p[x, y][3]:
+                p[x, y] = (0, 0, 0, 0)
+    return img
+
+
 def grass(seed: int, flowers: bool = False) -> Image.Image:
     rng = random.Random(seed)
     img, m = masked_base(seed, GRASS, GRASS_EDGE, noise_scale=5.0, amount=0.65)
@@ -62,7 +77,7 @@ def grass(seed: int, flowers: bool = False) -> Image.Image:
             petal = rng.choice([hexc("#FFF3F3"), hexc("#FFE47A"), hexc("#F7A9C8")])
             px(img, x, y, petal)
             px(img, x - 1, y, hexc("#FFFFFF") if petal[0] > 200 else petal)
-    return img
+    return clip_to_mask(img, m)
 
 
 def path(seed: int) -> Image.Image:
@@ -107,7 +122,7 @@ def plaza(seed: int) -> Image.Image:
     # grout line through the middle of the diamond
     line(img, TILE_W // 2, 0, TILE_W - 1, TILE_H // 2 - 1, mix(PATH_EDGE, PLAZA_B, 0.3))
     line(img, TILE_W // 2 - 1, TILE_H - 1, 0, TILE_H // 2, mix(PATH_EDGE, PLAZA_B, 0.3))
-    return img
+    return clip_to_mask(img, m)
 
 
 def water(frame: int) -> Image.Image:

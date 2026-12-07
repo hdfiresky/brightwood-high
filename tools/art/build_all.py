@@ -18,25 +18,28 @@ import gen_ground
 import gen_icon
 import gen_props
 import gen_ui
+import export_aseprite
 
 
 def main():
-    print("[1/7] ground tiles")
+    print("[1/8] ground tiles")
     gen_ground.build()
-    print("[2/7] characters")
+    print("[2/8] characters")
     gen_characters.build()
-    print("[3/7] facilities")
+    print("[3/8] facilities")
     gen_facilities.build()
-    print("[4/7] props and effects")
+    print("[4/8] props and effects")
     gen_props.build()
-    print("[5/7] font")
+    print("[5/8] font")
     gen_font.build_font(1, "font")
     gen_font.build_font(2, "font2x")
     gen_font.sample_image()
-    print("[6/7] ui kit")
+    print("[6/8] ui kit")
     gen_ui.build()
-    print("[7/7] launcher icon")
+    print("[7/8] launcher icon")
     gen_icon.build()
+    print("[8/8] aseprite sources")
+    export_aseprite.convert()
     print("art build complete")
 
 
